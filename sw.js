@@ -1,7 +1,7 @@
 "use strict";
 /* Ao atualizar o aplicativo, troque o número da versão abaixo (ex.: v2, v3...).
    Isso faz o iPhone buscar os arquivos novos em vez de usar a cópia antiga. */
-const CACHE_VERSION = "minha-rotina-2027-v4";
+const CACHE_VERSION = "minha-rotina-2027-v5";
 const ASSETS = [
   "./",
   "./index.html",

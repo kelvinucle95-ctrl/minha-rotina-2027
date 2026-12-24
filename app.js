@@ -1,6 +1,6 @@
 "use strict";
 
-/* Quest 2027 — PWA local, sem servidor e sem coleta de dados. */
+/* O Despertar — PWA local, sem servidor e sem coleta de dados. */
 const STORAGE_KEY = "minha-rotina-2027-v1";
 const START_DATE = "2027-01-11";
 const END_DATE = "2027-12-31";
@@ -1192,7 +1192,7 @@ async function shareCard() {
   const blob = await cardBlob();
   const file = new File([blob], "minha-rotina-2027.png", { type: "image/png" });
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: "Quest 2027", text: "Minha constância em 2027 💜" }); }
+    try { await navigator.share({ files: [file], title: "O Despertar", text: "Minha constância em 2027 💜" }); }
     catch { /* usuário cancelou */ }
   } else downloadCard();
 }

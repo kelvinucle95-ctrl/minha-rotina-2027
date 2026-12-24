@@ -1,4 +1,4 @@
-# Quest 2027 — aplicativo instalável (PWA)
+# O Despertar — aplicativo instalável (PWA)
 
 Aplicativo pessoal para acompanhar, durante 2027:
 
