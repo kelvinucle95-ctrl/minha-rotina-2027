@@ -1,19 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="O Despertar">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2b322c"/>
-      <stop offset=".6" stop-color="#1d3325"/>
-      <stop offset="1" stop-color="#161917"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b332a"/>
+      <stop offset="0.55" stop-color="#1d241e"/>
+      <stop offset="1" stop-color="#121612"/>
     </linearGradient>
-    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#d9a93f"/>
-      <stop offset="1" stop-color="#a87c1a"/>
+    <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#f6d98a"/>
+      <stop offset="0.55" stop-color="#e3b64f"/>
+      <stop offset="1" stop-color="#c9932f"/>
+    </radialGradient>
+    <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f9e63"/>
+      <stop offset="1" stop-color="#1e5c38"/>
     </linearGradient>
+    <clipPath id="round"><rect x="0" y="0" width="512" height="512" rx="112"/></clipPath>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#g)"/>
-  <rect x="14" y="14" width="484" height="484" rx="100" fill="none" stroke="#d9a93f" stroke-opacity=".4" stroke-width="4"/>
-  <circle cx="256" cy="256" r="150" fill="none" stroke="url(#ring)" stroke-width="34"/>
-  <path d="M168 262 L232 326 L356 188" fill="none" stroke="#6fce93" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="392" cy="118" r="20" fill="#d9a93f"/>
-  <circle cx="112" cy="398" r="14" fill="#ecc26a" fill-opacity=".85"/>
+  <g clip-path="url(#round)">
+    <rect width="512" height="512" fill="url(#bg)"/>
+    <g stroke="#d9a93f" stroke-width="14" stroke-linecap="round" opacity="0.9">
+      <line x1="256" y1="58" x2="256" y2="108"/>
+      <line x1="128" y1="96" x2="156" y2="140"/>
+      <line x1="384" y1="96" x2="356" y2="140"/>
+      <line x1="66" y1="196" x2="116" y2="212"/>
+      <line x1="446" y1="196" x2="396" y2="212"/>
+    </g>
+    <circle cx="256" cy="316" r="118" fill="url(#sun)"/>
+    <circle cx="256" cy="316" r="142" fill="none" stroke="#d9a93f" stroke-width="6" opacity="0.45"/>
+    <path d="M0 512 L0 372 L118 292 L212 356 L300 282 L402 362 L512 300 L512 512 Z" fill="url(#hill)"/>
+    <path d="M0 512 L0 430 L140 364 L268 430 L386 372 L512 436 L512 512 Z" fill="#173d27" opacity="0.92"/>
+    <path d="M256 512 L238 442 L256 404 L274 442 Z" fill="#e3b64f" opacity="0.95"/>
+    <rect x="18" y="18" width="476" height="476" rx="96" fill="none" stroke="#d9a93f" stroke-width="7" opacity="0.85"/>
+    <rect x="34" y="34" width="444" height="444" rx="84" fill="none" stroke="#d9a93f" stroke-width="2.5" opacity="0.4"/>
+  </g>
 </svg>
