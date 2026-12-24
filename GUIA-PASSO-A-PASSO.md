@@ -212,7 +212,7 @@ Agora pegue o iPhone. É aqui que ele vira “aplicativo de verdade” na sua te
 8. Toque em **Adicionar**, no canto superior direito.
 
 ✅ **Você deve estar vendo:** de volta à tela inicial do iPhone, um **ícone novo**
-colorido (roxo/rosa, com um sinal de “certo” branco) chamado **Minha Rotina**.
+grafite com verde e dourado, com um sinal de “certo” verde chamado **Minha Rotina**.
 Se não estiver na primeira tela, deslize para o lado: ele entra no fim da lista
 de aplicativos.
 

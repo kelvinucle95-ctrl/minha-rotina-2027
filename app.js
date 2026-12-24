@@ -323,7 +323,7 @@ function celebrate(big = false) {
   const canvas = $("#confetti");
   const ctx = canvas.getContext("2d");
   canvas.width = innerWidth * devicePixelRatio; canvas.height = innerHeight * devicePixelRatio;
-  const colors = ["#6d4aff", "#ff5c9e", "#ff9f43", "#18b979", "#18a7c9"];
+  const colors = ["#2f9e63", "#d9a93f", "#6fce93", "#ecc26a", "#8fb8a0"];
   const pieces = Array.from({ length: big ? 170 : 85 }, () => ({
     x: Math.random() * canvas.width, y: -30 - Math.random() * canvas.height * .35,
     w: (6 + Math.random() * 8) * devicePixelRatio, h: (9 + Math.random() * 12) * devicePixelRatio,
@@ -821,10 +821,10 @@ function weightChart() {
   const line = points.map(p => `${p.x},${p.y}`).join(" ");
   const area = `${padX},${height - padY} ${line} ${width - padX},${height - padY}`;
   return `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Gráfico de evolução do peso">
-    <defs><linearGradient id="weightGradient" x1="0" x2="1"><stop offset="0" stop-color="#6d4aff"/><stop offset=".55" stop-color="#ff5c9e"/><stop offset="1" stop-color="#ff9f43"/></linearGradient></defs>
-    <polygon points="${area}" fill="rgba(109,74,255,.13)"></polygon>
+    <defs><linearGradient id="weightGradient" x1="0" x2="1"><stop offset="0" stop-color="#2e7d4f"/><stop offset=".6" stop-color="#57b97e"/><stop offset="1" stop-color="#c9962e"/></linearGradient></defs>
+    <polygon points="${area}" fill="rgba(47,158,99,.14)"></polygon>
     <polyline points="${line}" fill="none" stroke="url(#weightGradient)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></polyline>
-    ${points.map(p => `<circle cx="${p.x}" cy="${p.y}" r="6" fill="#fff" stroke="#6d4aff" stroke-width="4"><title>${formatShort(p.entry.date)} — ${p.entry.kg} kg</title></circle>`).join("")}
+    ${points.map(p => `<circle cx="${p.x}" cy="${p.y}" r="6" fill="#fff" stroke="#2e7d4f" stroke-width="4"><title>${formatShort(p.entry.date)} — ${p.entry.kg} kg</title></circle>`).join("")}
     <text x="${padX}" y="20" fill="currentColor" font-size="15" font-weight="700">${max.toFixed(1)} kg</text>
     <text x="${padX}" y="${height - 7}" fill="currentColor" font-size="15" font-weight="700">${min.toFixed(1)} kg</text>
   </svg>`;
@@ -944,7 +944,7 @@ function drawRetroCard() {
   const ctx = canvas.getContext("2d");
   const stats = periodStats(retroMode, retroMonth);
   const gradient = ctx.createLinearGradient(0, 0, 1080, 1350);
-  gradient.addColorStop(0, "#4b2bd6"); gradient.addColorStop(.52, "#c444ff"); gradient.addColorStop(1, "#ff5c9e");
+  gradient.addColorStop(0, "#1d3325"); gradient.addColorStop(.55, "#2e5c3e"); gradient.addColorStop(1, "#6e5a1e");
   ctx.fillStyle = gradient; ctx.fillRect(0, 0, 1080, 1350);
   ctx.fillStyle = "rgba(255,255,255,.14)";
   for (const [x, y, r] of [[920, 120, 210], [80, 1180, 180], [980, 1120, 110]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }

@@ -1,1 +1,26 @@
-{"background_color": "#100d24", "description": "Treino, leitura, alimentação e evolução em 2027, com dados somente no aparelho.", "display": "standalone", "icons": [{"purpose": "any", "sizes": "any", "src": "./icon.svg", "type": "image/svg+xml"}, {"purpose": "maskable", "sizes": "any", "src": "./icon.svg", "type": "image/svg+xml"}], "lang": "pt-BR", "name": "Minha Rotina 2027", "orientation": "portrait", "scope": "./", "short_name": "Minha Rotina", "start_url": "./", "theme_color": "#6d4aff"}
+{
+  "background_color": "#161917",
+  "description": "Treino, leitura, alimentação e evolução em 2027, com dados somente no aparelho.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "./icon.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "any",
+      "src": "./icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "lang": "pt-BR",
+  "name": "Minha Rotina 2027",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "Minha Rotina",
+  "start_url": "./",
+  "theme_color": "#22271f"
+}
