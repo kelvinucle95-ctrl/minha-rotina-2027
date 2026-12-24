@@ -3,7 +3,7 @@
    Estratégia: rede primeiro (busca a versão nova quando há internet),
    cache como reserva para funcionar offline. Isso evita o aparelho ficar
    preso em um tema/versão antiga. */
-const CACHE_VERSION = "minha-rotina-2027-v14";
+const CACHE_VERSION = "minha-rotina-2027-v15";
 const ASSETS = [
   "./",
   "./index.html",
