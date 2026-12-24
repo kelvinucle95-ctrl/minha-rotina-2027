@@ -37,17 +37,35 @@ const MEAL_SHORTCUTS = [
   { type: "Outro", label: "Sobremesa", kcal: 280 }
 ];
 
+const PERSUASION_PRACTICES = [
+  "Use o nome da pessoa em uma conversa hoje.",
+  "Escute alguém até o fim, sem interromper.",
+  "Faça uma pergunta aberta e ouça a resposta com atenção.",
+  "Elogie algo específico e sincero em alguém.",
+  "Antes de discordar, repita o ponto da pessoa com suas palavras.",
+  "Observe o que a pessoa precisa antes de tentar convencer.",
+  "Troque uma ordem por uma pergunta gentil.",
+  "Agradeça alguém de forma específica, dizendo o porquê.",
+  "Em uma conversa difícil, fale do fato sem culpar a pessoa.",
+  "Perceba a linguagem corporal de quem está falando com você.",
+  "Ofereça ajuda antes de pedir um favor.",
+  "Resuma o que entendeu e confirme: “é isso mesmo?”",
+  "Fale de um benefício para a outra pessoa, não só para você.",
+  "Sorria e cumprimente alguém pelo nome."
+];
+
 function defaultState() {
   return {
     version: 1,
     theme: "auto",
-    settings: { startDate: START_DATE, why: "", calorieReference: 2200, eveningPrepItems: [...EVENING_PREP_DEFAULTS] },
+    settings: { startDate: START_DATE, why: "", calorieReference: 2200, waterGoal: 8, eveningPrepItems: [...EVENING_PREP_DEFAULTS] },
     prepDone: {},
     days: {},
     weights: [],
     profile: { name: "", age: "", heightCm: "", weightKg: "", title: "Aventureiro da Constância", goal: "Condicionamento e saúde", traits: "", showBmi: true, avatar: "" },
     book: { title: "", author: "", totalPages: "", readPages: 0, startedAt: "", history: [] },
-    diary: []
+    diary: [],
+    weeklyReviews: []
   };
 }
 let state = loadState();
@@ -73,7 +91,8 @@ function loadState() {
     return { ...base, ...parsed, settings: { ...base.settings, ...(parsed.settings || {}) },
       profile: { ...base.profile, ...(parsed.profile || {}) },
       book: { ...base.book, ...(parsed.book || {}), history: parsed.book?.history || [] },
-      diary: Array.isArray(parsed.diary) ? parsed.diary : [] };
+      diary: Array.isArray(parsed.diary) ? parsed.diary : [],
+      weeklyReviews: Array.isArray(parsed.weeklyReviews) ? parsed.weeklyReviews : [] };
   } catch { return defaultState(); }
 }
 function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
@@ -90,13 +109,38 @@ function formatDate(iso, options = { weekday: "long", day: "numeric", month: "lo
   return new Intl.DateTimeFormat("pt-BR", options).format(parseISO(iso));
 }
 function formatShort(iso) { return formatDate(iso, { day: "2-digit", month: "2-digit", year: "numeric" }); }
+function defaultCare() { return { water: 0, sleepStart: "", sleepEnd: "", stretch: false, persuasion: false }; }
 function dayState(iso) {
-  if (!state.days[iso]) state.days[iso] = { done: {}, details: {}, checkin: {}, meals: [], eveningPrep: {} };
+  if (!state.days[iso]) state.days[iso] = { done: {}, details: {}, checkin: {}, meals: [], eveningPrep: {}, care: defaultCare() };
   const d = state.days[iso];
   d.done ||= {}; d.details ||= {}; d.checkin ||= {}; d.meals ||= []; d.eveningPrep ||= {};
+  d.care = { ...defaultCare(), ...(d.care || {}) };
   return d;
 }
-function peekDay(iso) { return state.days[iso] || { done: {}, details: {}, checkin: {}, meals: [], eveningPrep: {} }; }
+function peekDay(iso) {
+  const d = state.days[iso] || { done: {}, details: {}, checkin: {}, meals: [], eveningPrep: {}, care: defaultCare() };
+  return { ...d, care: { ...defaultCare(), ...(d.care || {}) } };
+}
+function waterGoal() { return Math.max(1, Math.min(20, Number(state.settings.waterGoal) || 8)); }
+function sleepMinutes(care = {}) {
+  if (!care.sleepStart || !care.sleepEnd) return 0;
+  const [sh, sm] = care.sleepStart.split(":").map(Number);
+  const [eh, em] = care.sleepEnd.split(":").map(Number);
+  if ([sh, sm, eh, em].some(Number.isNaN)) return 0;
+  let minutes = (eh * 60 + em) - (sh * 60 + sm);
+  if (minutes <= 0) minutes += 24 * 60;
+  return minutes;
+}
+function formatDuration(minutes) {
+  if (!minutes) return "";
+  const h = Math.floor(minutes / 60), m = minutes % 60;
+  return m ? `${h}h${pad(m)}` : `${h}h`;
+}
+function persuasionPractice(iso) {
+  const dayNumber = Math.floor(parseISO(iso).getTime() / 86400000);
+  return PERSUASION_PRACTICES[Math.abs(dayNumber) % PERSUASION_PRACTICES.length];
+}
+function proteinCount(iso) { return (peekDay(iso).meals || []).filter(meal => meal.protein).length; }
 
 function block(id, time, title, description, icon, type, options = {}) {
   return { id, time, title, description, icon, type, mission: options.mission !== false, optional: !!options.optional, min: options.min || "" };
@@ -172,7 +216,8 @@ function missionInfo(iso) {
 }
 
 function allStats() {
-  const stats = { academia: 0, corrida: 0, leitura: 0, blocks: 0, minBlocks: 0, checkins: 0, meals: 0, activeDays: 0, xp: 0 };
+  const stats = { academia: 0, corrida: 0, leitura: 0, blocks: 0, minBlocks: 0, checkins: 0, meals: 0, activeDays: 0, xp: 0,
+    waterGoalDays: 0, sleepDays: 0, sleepMinutesTotal: 0, stretchDays: 0, persuasionDays: 0, proteinMeals: 0 };
   for (const [iso, d] of Object.entries(state.days)) {
     let active = false;
     const blocks = isPrepPhase(iso) ? [] : routineFor(iso);
@@ -189,10 +234,24 @@ function allStats() {
     stats.meals += d.meals?.length || 0;
     stats.xp += (d.meals?.length || 0) * 3;
     if (d.meals?.length) active = true;
+    const care = { ...defaultCare(), ...(d.care || {}) };
+    const goal = waterGoal();
+    if (care.water > 0) { active = true; stats.xp += Math.min(care.water, goal); }
+    if (care.water >= goal) { stats.waterGoalDays++; stats.xp += 4; }
+    const slept = sleepMinutes(care);
+    if (slept) { active = true; stats.sleepDays++; stats.sleepMinutesTotal += slept; stats.xp += 4; }
+    if (care.stretch) { active = true; stats.stretchDays++; stats.xp += 6; }
+    if (care.persuasion) { active = true; stats.persuasionDays++; stats.xp += 8; }
+    const protein = (d.meals || []).filter(meal => meal.protein).length;
+    stats.proteinMeals += protein;
+    stats.xp += protein * 2;
     if (active) stats.activeDays++;
   }
   stats.xp += PREP_DEFAULTS.filter(i => state.prepDone[i.id]).length * 6;
   stats.xp += state.weights.length * 5 + photosCache.length * 10;
+  stats.weeklyReviews = (state.weeklyReviews || []).length;
+  stats.xp += stats.weeklyReviews * 20;
+  stats.avgSleepMinutes = stats.sleepDays ? Math.round(stats.sleepMinutesTotal / stats.sleepDays) : 0;
   stats.diary = state.diary.length;
   stats.xp += stats.diary * 4;
   stats.bookPages = Number(state.book.readPages) || 0;
@@ -228,7 +287,11 @@ function achievements(stats) {
     ["📕", "Leitor em progresso", "Ler 100 páginas do livro atual ou de livros anteriores", (Number(state.book.readPages)||0) + state.book.history.reduce((a,b)=>a+(Number(b.totalPages)||0),0) >= 100],
     ["🏅", "Livro concluído", "Terminar um livro inteiro", state.book.history.length >= 1],
     ["✍️", "Cronista", "Escrever 7 entradas no diário", state.diary.length >= 7],
-    ["📓", "Diário vivo", "Escrever 30 entradas no diário", state.diary.length >= 30]
+    ["📓", "Diário vivo", "Escrever 30 entradas no diário", state.diary.length >= 30],
+    ["💧", "Bem hidratado", "Bater a meta de água em 7 dias", stats.waterGoalDays >= 7],
+    ["🧘", "Corpo solto", "Alongar em 10 dias", stats.stretchDays >= 10],
+    ["🗣️", "Comunicador", "Fazer 10 práticas de persuasão", stats.persuasionDays >= 10],
+    ["🗺️", "Estrategista", "Fazer 4 revisões semanais", stats.weeklyReviews >= 4]
   ];
   return defs.map(([medal, title, description, unlocked]) => ({ medal, title, description, unlocked }));
 }
@@ -365,19 +428,28 @@ function questList() {
   const weekLeituras = countInRange(monday, sunday, iso => !isPrepPhase(iso) && routineFor(iso).some(b => b.type === "leitura" && peekDay(iso).done[b.id]));
   const weekActive = countInRange(monday, sunday, iso => {
     const d = peekDay(iso);
-    return Object.keys(d.done || {}).length || d.meals?.length || Object.keys(d.checkin || {}).length;
+    const care = d.care || {};
+    return Object.keys(d.done || {}).length || d.meals?.length || Object.keys(d.checkin || {}).length || care.water || care.stretch || care.persuasion || sleepMinutes(care);
   });
   const weekDiary = state.diary.filter(e => e.date >= monday && e.date <= sunday).length;
   const diaryToday = state.diary.some(e => e.date === today);
+  const todayCare = peekDay(today).care;
+  const weekStretch = countInRange(monday, sunday, iso => peekDay(iso).care.stretch);
+  const weekReview = (state.weeklyReviews || []).some(r => r.weekStart === monday || (r.date >= monday && r.date <= sunday));
   return [
     { group: "Missões de hoje", icon: "⚔️", title: "Dar o primeiro passo", desc: "Concluir 1 bloco da missão do dia", progress: Math.min(1, todayBlocks), target: 1, xp: 10 },
     { group: "Missões de hoje", icon: "🧭", title: "Check-in do herói", desc: "Registrar energia, humor e sono", progress: Object.keys(peekDay(today).checkin || {}).length ? 1 : 0, target: 1, xp: 8 },
     { group: "Missões de hoje", icon: "🍎", title: "Combustível registrado", desc: "Anotar 1 refeição de hoje", progress: Math.min(1, peekDay(today).meals?.length || 0), target: 1, xp: 8 },
     { group: "Missões de hoje", icon: "✍️", title: "Página do diário", desc: "Escrever uma anotação de hoje", progress: diaryToday ? 1 : 0, target: 1, xp: 10 },
+    { group: "Missões de hoje", icon: "💧", title: "Hidratação do herói", desc: `Beber ${waterGoal()} copos de água`, progress: Math.min(waterGoal(), todayCare.water || 0), target: waterGoal(), xp: 10 },
+    { group: "Missões de hoje", icon: "🍗", title: "Proteína no prato", desc: "Ter proteína em 2 refeições", progress: Math.min(2, proteinCount(today)), target: 2, xp: 10 },
+    { group: "Missões de hoje", icon: "🗣️", title: "Prática de persuasão", desc: persuasionPractice(today), progress: todayCare.persuasion ? 1 : 0, target: 1, xp: 12 },
     { group: "Missões da semana", icon: "🏋️", title: "Semana forte", desc: "Treinar em 3 dias da semana", progress: Math.min(3, weekTreinos), target: 3, xp: 40 },
     { group: "Missões da semana", icon: "📚", title: "Mente afiada", desc: "Fazer 2 sessões de leitura na semana", progress: Math.min(2, weekLeituras), target: 2, xp: 30 },
     { group: "Missões da semana", icon: "🌟", title: "Constância lendária", desc: "Ter 5 dias ativos na semana", progress: Math.min(5, weekActive), target: 5, xp: 50 },
-    { group: "Missões da semana", icon: "📓", title: "Cronista da semana", desc: "Escrever no diário em 3 dias", progress: Math.min(3, weekDiary), target: 3, xp: 30 }
+    { group: "Missões da semana", icon: "📓", title: "Cronista da semana", desc: "Escrever no diário em 3 dias", progress: Math.min(3, weekDiary), target: 3, xp: 30 },
+    { group: "Missões da semana", icon: "🧘", title: "Mobilidade em dia", desc: "Alongar 5 minutos em 4 dias", progress: Math.min(4, weekStretch), target: 4, xp: 30 },
+    { group: "Missões da semana", icon: "🗺️", title: "Revisão da semana", desc: "Reservar 10 minutos no domingo para revisar", progress: weekReview ? 1 : 0, target: 1, xp: 25 }
   ].map(q => ({ ...q, done: q.progress >= q.target, percent: Math.round(q.progress / q.target * 100) }));
 }
 function questBonusXp() { return questList().filter(q => q.done).reduce((sum, q) => sum + q.xp, 0); }
@@ -631,6 +703,80 @@ function blockCard(iso, blockItem) {
     </div>
   </article>`;
 }
+function careCard(iso) {
+  const care = peekDay(iso).care;
+  const goal = waterGoal();
+  const water = Math.max(0, Number(care.water) || 0);
+  const slept = sleepMinutes(care);
+  return `<section class="card care-card"><p class="eyebrow">CUIDADOS DO DIA</p><h2>Pequenos cuidados, grande constância 🌱</h2>
+    <div class="care-list">
+      <div class="care-row">
+        <div class="care-main"><strong>💧 Água</strong><small>${water} de ${goal} copos${water >= goal ? " • meta batida! 🎉" : ""}</small>
+          <span class="bar care-bar"><i style="width:${Math.min(100, Math.round(water / goal * 100))}%"></i></span></div>
+        <div class="care-actions">
+          <button class="small-button care-step" data-action="water-change" data-delta="-1" aria-label="Tirar um copo de água">−</button>
+          <button class="small-button care-step" data-action="water-change" data-delta="1" aria-label="Adicionar um copo de água">+</button>
+          <label class="water-goal">meta<input id="water-goal" type="number" min="1" max="20" value="${goal}" aria-label="Meta diária de copos de água"></label>
+        </div>
+      </div>
+      <div class="care-row">
+        <div class="care-main"><strong>🌙 Sono</strong><small>${slept ? `Você dormiu ${formatDuration(slept)}. Só um registro, sem julgamento.` : "Que horas dormiu e acordou?"}</small></div>
+        <div class="sleep-inputs">
+          <label>dormi<input type="time" data-sleep="sleepStart" value="${escapeHTML(care.sleepStart || "")}"></label>
+          <label>acordei<input type="time" data-sleep="sleepEnd" value="${escapeHTML(care.sleepEnd || "")}"></label>
+        </div>
+      </div>
+      <div class="care-row">
+        <div class="care-main"><strong>🧘 Alongamento</strong><small>5 minutinhos de mobilidade, do seu jeito.</small></div>
+        <button class="${care.stretch ? "primary-button" : "secondary-button"} care-toggle" data-action="toggle-care" data-care="stretch" aria-pressed="${!!care.stretch}">${care.stretch ? "Feito ✓" : "Fiz 5 min"}</button>
+      </div>
+      <div class="care-row">
+        <div class="care-main"><strong>🗣️ Persuasão do dia</strong><small>${escapeHTML(persuasionPractice(iso))}</small></div>
+        <button class="${care.persuasion ? "primary-button" : "secondary-button"} care-toggle" data-action="toggle-care" data-care="persuasion" aria-pressed="${!!care.persuasion}">${care.persuasion ? "Feita ✓" : "Pratiquei"}</button>
+      </div>
+    </div></section>`;
+}
+function currentWeekReview() {
+  const monday = startOfWeek(todayISO());
+  return (state.weeklyReviews || []).find(r => r.weekStart === monday);
+}
+function weeklyReviewCard(openByDefault = false) {
+  const review = currentWeekReview();
+  const isSunday = parseISO(todayISO()).getDay() === 0;
+  return `<section class="card"><p class="eyebrow">REVISÃO SEMANAL</p><h2>🗺️ Ritual de domingo, 10 minutos</h2>
+    <p class="muted">${review ? "Revisão desta semana guardada. Pode ajustar quando quiser, sem cobrança." : isSunday ? "Hoje é domingo: olhe a semana com carinho e escolha o foco da próxima." : "O ritual é no domingo, mas se esquecer, vale fazer em outro dia."}</p>
+    <details ${openByDefault || isSunday || review ? "open" : ""}><summary>${review ? "Ver ou ajustar a revisão" : "Fazer a revisão"}</summary>
+      <form id="weekly-review-form" style="margin-top:12px"><div class="form-grid">
+        <label class="field full">O que funcionou?<input name="worked" value="${escapeHTML(review?.worked || "")}" placeholder="Ex.: treinei de manhã e rendeu mais"></label>
+        <label class="field full">O que ajustar?<input name="adjust" value="${escapeHTML(review?.adjust || "")}" placeholder="Ex.: deixar a roupa pronta na véspera"></label>
+        <label class="field full">Foco da semana<input name="focus" value="${escapeHTML(review?.focus || "")}" placeholder="Ex.: não pular a corrida de sábado"></label>
+      </div><button class="primary-button" style="margin-top:12px">Guardar revisão +20 XP</button></form>
+    </details></section>`;
+}
+function sleepHistoryCard() {
+  const entries = Object.entries(state.days)
+    .map(([iso, d]) => ({ iso, minutes: sleepMinutes(d.care || {}), care: d.care || {} }))
+    .filter(e => e.minutes)
+    .sort((a, b) => b.iso.localeCompare(a.iso));
+  if (!entries.length) return "";
+  const recent = entries.slice(0, 7);
+  const average = Math.round(recent.reduce((sum, e) => sum + e.minutes, 0) / recent.length);
+  return `<section class="card"><p class="eyebrow">SONO RECENTE</p><h2>🌙 Média de ${formatDuration(average)}</h2>
+    <p class="muted">Nos últimos ${recent.length} registro${recent.length === 1 ? "" : "s"}. Só para perceber padrões, sem nota nem culpa.</p>
+    <div class="simple-list">${recent.map(e => `<div class="simple-row"><div><strong>${formatDuration(e.minutes)}</strong>
+      <small>${formatShort(e.iso)} • ${escapeHTML(e.care.sleepStart)} → ${escapeHTML(e.care.sleepEnd)}</small></div><span>🌙</span></div>`).join("")}</div></section>`;
+}
+function reviewHistoryCard() {
+  const reviews = [...(state.weeklyReviews || [])].sort((a, b) => b.date.localeCompare(a.date));
+  if (!reviews.length) return "";
+  return `<section class="card"><h2>Revisões anteriores 🗺️</h2>
+    <div class="simple-list">${reviews.slice(0, 8).map(r => `<article class="diary-entry">
+      <div class="quest-head"><strong>Semana de ${formatShort(r.weekStart || r.date)}</strong><span>${formatShort(r.date)}</span></div>
+      ${r.worked ? `<p><strong>Funcionou:</strong> ${escapeHTML(r.worked)}</p>` : ""}
+      ${r.adjust ? `<p><strong>Ajustar:</strong> ${escapeHTML(r.adjust)}</p>` : ""}
+      ${r.focus ? `<p><strong>Foco:</strong> ${escapeHTML(r.focus)}</p>` : ""}
+    </article>`).join("")}</div></section>`;
+}
 function checkinCard(iso) {
   const checkin = peekDay(iso).checkin || {};
   const row = (key, label, icon) => `<div class="range-row"><span>${icon} ${label}</span>
@@ -646,6 +792,7 @@ function foodCard(iso) {
   const total = mealsTotal(iso);
   const reference = Number(state.settings.calorieReference) || 2200;
   const percent = Math.min(100, Math.round(total / reference * 100));
+  const protein = meals.filter(meal => meal.protein).length;
   return `<section class="card"><p class="eyebrow">ALIMENTAÇÃO</p><h2>O que você comeu?</h2>
     <p class="muted">Escreva de forma simples. A estimativa usa porções comuns e pode ser ajustada — consciência vale mais que precisão.</p>
     <div class="grid three">
@@ -654,17 +801,22 @@ function foodCard(iso) {
       <div class="stat"><strong>${recentMealAverage() ? "~" + recentMealAverage() : "—"}</strong><span>média recente</span></div>
     </div>
     <div class="bar" style="margin:14px 0"><i style="width:${percent}%"></i></div>
-    <div class="actions">${MEAL_SHORTCUTS.map(s => `<button class="small-button" data-action="meal-shortcut" data-type="${s.type}" data-label="${s.label}" data-kcal="${s.kcal}">+ ${s.label} ~${s.kcal}</button>`).join("")}</div>
+    <p class="muted" style="margin:0 0 10px">🍗 Proteína em <strong>${protein} de ${meals.length}</strong> refeições hoje. Toque no 🍗 de uma refeição para marcar ou desmarcar.</p>
+    <label class="check-item protein-next"><input type="checkbox" id="meal-protein-next"><span>Próxima refeição teve proteína</span></label>
+    <div class="actions" style="margin-top:10px">${MEAL_SHORTCUTS.map(s => `<button class="small-button" data-action="meal-shortcut" data-type="${s.type}" data-label="${s.label}" data-kcal="${s.kcal}">+ ${s.label} ~${s.kcal}</button>`).join("")}</div>
     <form id="meal-form" style="margin-top:16px"><div class="form-grid">
       <label class="field">Refeição<select name="type"><option>Café da manhã</option><option selected>Almoço</option><option>Lanche</option><option>Jantar</option><option>Outro</option></select></label>
       <label class="field">Porção<select name="portion"><option value="0.75">Pequena</option><option value="1" selected>Normal</option><option value="1.35">Grande</option></select></label>
       <label class="field full">O que comeu?<input name="description" required placeholder="Ex.: arroz, feijão, frango grelhado e salada"></label>
       <label class="field">Calorias aproximadas<input name="kcal" inputmode="numeric" placeholder="Toque em estimar"></label>
       <div class="field"><span>&nbsp;</span><button class="secondary-button" type="button" data-action="estimate-meal">Estimar calorias ✨</button></div>
+      <label class="check-item"><input type="checkbox" name="protein"><span>Teve proteína 🍗</span></label>
     </div><p id="meal-estimate-note" class="muted"></p>
     <button class="primary-button">Adicionar refeição</button></form>
     <div class="meal-list">${meals.length ? meals.map(meal => `<div class="meal"><div><strong>${escapeHTML(meal.description)}</strong><small>${escapeHTML(meal.type)}</small></div>
-      <span class="kcal">~${meal.kcal} kcal</span><button class="delete-button" data-action="delete-meal" data-id="${meal.id}" aria-label="Apagar refeição">×</button></div>`).join("") : `<div class="empty">Nenhuma refeição registrada neste dia.</div>`}</div>
+      <span class="kcal">~${meal.kcal} kcal</span>
+      <button class="protein-toggle ${meal.protein ? "on" : ""}" data-action="toggle-protein" data-id="${meal.id}" aria-pressed="${!!meal.protein}" aria-label="${meal.protein ? "Desmarcar" : "Marcar"} proteína nesta refeição" title="Teve proteína?">🍗</button>
+      <button class="delete-button" data-action="delete-meal" data-id="${meal.id}" aria-label="Apagar refeição">×</button></div>`).join("") : `<div class="empty">Nenhuma refeição registrada neste dia.</div>`}</div>
   </section>`;
 }
 function whyCard() {
@@ -709,6 +861,8 @@ function renderToday() {
       </section>
       <section class="card"><p class="eyebrow">LINHA DO TEMPO</p><h2>Seu dia, passo a passo</h2>
       <div class="timeline">${blocks.map(b => blockCard(iso, b)).join("")}</div></section>`}
+    ${careCard(iso)}
+    ${parseISO(iso).getDay() === 0 ? weeklyReviewCard(true) : ""}
     ${state.book.title ? bookCard() : ""}
     ${checkinCard(iso)}
     ${foodCard(iso)}
@@ -745,7 +899,8 @@ function renderWeek() {
 function heatLevel(iso) {
   if (iso > todayISO()) return 0;
   const percent = missionInfo(iso).percent;
-  const active = peekDay(iso).meals?.length || Object.keys(peekDay(iso).checkin || {}).length;
+  const day = peekDay(iso);
+  const active = day.meals?.length || Object.keys(day.checkin || {}).length || day.care.water || day.care.stretch || day.care.persuasion;
   if (percent >= 100) return 4;
   if (percent >= 60) return 3;
   if (percent > 0) return 2;
@@ -779,6 +934,9 @@ function renderProgress() {
   const notes = readingNotes();
   app.innerHTML = `${levelCard()}
     ${questsCard()}
+    ${weeklyReviewCard(false)}
+    ${sleepHistoryCard()}
+    ${reviewHistoryCard()}
     ${bookCard()}
     <section class="card"><p class="eyebrow">MAPA DA SEMANA</p><h2>Sua semana em um olhar 🗺️</h2>
       <p class="muted">Academia seg/qua/sex, corrida ter/sáb e leitura ao longo da semana.</p>
@@ -831,7 +989,8 @@ function weightChart() {
 }
 function periodStats(mode, month) {
   const inPeriod = iso => mode === "ano" ? iso.startsWith("2027-") : iso.startsWith(month);
-  const result = { academia: 0, corrida: 0, leitura: 0, activeDays: 0, meals: 0, kcalDays: 0, kcalTotal: 0, bestWeek: 0, minBlocks: 0 };
+  const result = { academia: 0, corrida: 0, leitura: 0, activeDays: 0, meals: 0, kcalDays: 0, kcalTotal: 0, bestWeek: 0, minBlocks: 0,
+    waterGoalDays: 0, stretchDays: 0, persuasionDays: 0, proteinMeals: 0, sleepDays: 0, sleepMinutesTotal: 0, weeklyReviews: 0 };
   const weekTotals = {};
   for (const [iso, d] of Object.entries(state.days)) {
     if (!inPeriod(iso) || isPrepPhase(iso)) continue;
@@ -844,6 +1003,13 @@ function periodStats(mode, month) {
       }
     }
     if (d.meals?.length) { result.meals += d.meals.length; result.kcalDays++; result.kcalTotal += mealsTotal(iso); active = true; }
+    const care = { ...defaultCare(), ...(d.care || {}) };
+    if (care.water >= waterGoal()) result.waterGoalDays++;
+    if (care.stretch) { result.stretchDays++; active = true; }
+    if (care.persuasion) { result.persuasionDays++; active = true; }
+    result.proteinMeals += (d.meals || []).filter(meal => meal.protein).length;
+    const slept = sleepMinutes(care);
+    if (slept) { result.sleepDays++; result.sleepMinutesTotal += slept; active = true; }
     if (active) result.activeDays++;
     const monday = startOfWeek(iso);
     weekTotals[monday] = (weekTotals[monday] || 0) + missionInfo(iso).percent;
@@ -851,6 +1017,8 @@ function periodStats(mode, month) {
   result.bestWeek = Object.values(weekTotals).length ? Math.min(100, Math.round(Math.max(...Object.values(weekTotals)) / 7)) : 0;
   result.treinos = result.academia + result.corrida;
   result.avgKcal = result.kcalDays ? Math.round(result.kcalTotal / result.kcalDays) : 0;
+  result.avgSleepMinutes = result.sleepDays ? Math.round(result.sleepMinutesTotal / result.sleepDays) : 0;
+  result.weeklyReviews = (state.weeklyReviews || []).filter(r => inPeriod(r.date)).length;
   const weights = state.weights.filter(w => inPeriod(w.date)).sort((a, b) => a.date.localeCompare(b.date));
   result.weightDelta = weights.length > 1 ? Number(weights[weights.length - 1].kg) - Number(weights[0].kg) : null;
   return result;
@@ -906,6 +1074,9 @@ function renderEvolution() {
         <div class="stat"><strong>${stats.bestWeek}%</strong><span>melhor semana</span></div>
         <div class="stat"><strong>${stats.avgKcal ? "~" + stats.avgKcal : "—"}</strong><span>kcal/dia média</span></div>
         <div class="stat"><strong>${stats.minBlocks}</strong><span>dias difíceis vencidos</span></div>
+        <div class="stat"><strong>${stats.waterGoalDays}</strong><span>dias de água na meta</span></div>
+        <div class="stat"><strong>${stats.stretchDays}</strong><span>alongamentos</span></div>
+        <div class="stat"><strong>${stats.weeklyReviews}</strong><span>revisões semanais</span></div>
       </div>
       <div class="check-list" style="margin-top:15px">
         <label class="check-item"><input type="checkbox" id="card-weight" ${includeWeightInCard ? "checked" : ""}><span>Mostrar variação de peso no card</span></label>
@@ -995,7 +1166,23 @@ function render() {
   else renderEvolution();
   window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
+function bindWeeklyReview() {
+  $("#weekly-review-form")?.addEventListener("submit", event => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(event.target).entries());
+    const monday = startOfWeek(todayISO());
+    state.weeklyReviews ||= [];
+    const existing = state.weeklyReviews.find(r => r.weekStart === monday);
+    const review = { id: existing?.id || uid(), date: todayISO(), weekStart: monday,
+      worked: (data.worked || "").trim(), adjust: (data.adjust || "").trim(), focus: (data.focus || "").trim() };
+    if (existing) Object.assign(existing, review); else state.weeklyReviews.push(review);
+    saveState(); celebrate(false);
+    toast(existing ? "Revisão atualizada. 🗺️" : "Revisão guardada. Semana fechada com carinho! 🗺️ +20 XP");
+    render();
+  });
+}
 function bindCommon() {
+  bindWeeklyReview();
   $$("[data-action='go-week']").forEach(b => b.addEventListener("click", () => { currentTab = "semana"; render(); }));
   $$("[data-action='go-missions']").forEach(b => b.addEventListener("click", () => { currentTab = "missoes"; render(); }));
   $$("[data-action='go-evolution']").forEach(b => b.addEventListener("click", () => { currentTab = "evolucao"; render(); }));
@@ -1013,6 +1200,36 @@ function bindToday() {
     selectedDate = addDays(selectedDate, Number(button.dataset.days)); render();
   }));
   $("[data-action='go-today']")?.addEventListener("click", () => { selectedDate = todayISO(); render(); });
+  $$("[data-action='water-change']").forEach(button => button.addEventListener("click", () => {
+    const care = dayState(selectedDate).care;
+    const before = Number(care.water) || 0;
+    care.water = Math.max(0, Math.min(30, before + Number(button.dataset.delta)));
+    saveState();
+    if (before < waterGoal() && care.water >= waterGoal()) { celebrate(false); toast("Meta de água batida! 💧 +10 XP de missão"); }
+    renderToday();
+  }));
+  $("#water-goal")?.addEventListener("change", event => {
+    state.settings.waterGoal = Math.max(1, Math.min(20, Number(event.target.value) || 8));
+    saveState(); toast(`Meta de água: ${state.settings.waterGoal} copos por dia. 💧`); renderToday();
+  });
+  $$("[data-sleep]").forEach(input => input.addEventListener("change", () => {
+    dayState(selectedDate).care[input.dataset.sleep] = input.value;
+    saveState();
+    const slept = sleepMinutes(dayState(selectedDate).care);
+    if (slept) toast(`Sono registrado: ${formatDuration(slept)}. 🌙`);
+    renderToday();
+  }));
+  $$("[data-action='toggle-care']").forEach(button => button.addEventListener("click", () => {
+    const care = dayState(selectedDate).care;
+    const key = button.dataset.care;
+    care[key] = !care[key];
+    saveState();
+    if (care[key]) {
+      celebrate(false);
+      toast(key === "stretch" ? "Alongamento feito. Corpo agradece! 🧘 +6 XP" : "Prática de persuasão feita! 🗣️ +8 XP");
+    }
+    renderToday();
+  }));
   $("#hard-mode")?.addEventListener("change", event => {
     hardMode = event.target.checked;
     toast(hardMode ? "Modo dia difícil ativado. Versão mínima também é vitória. 🌤️" : "Modo normal ativado.");
@@ -1065,7 +1282,7 @@ function bindToday() {
     saveState(); toast("Check-in salvo. Obrigado por se observar sem julgamento. 💜"); renderToday();
   });
   $$("[data-action='meal-shortcut']").forEach(button => button.addEventListener("click", () => {
-    dayState(selectedDate).meals.push({ id: uid(), type: button.dataset.type, description: button.dataset.label, kcal: Number(button.dataset.kcal) });
+    dayState(selectedDate).meals.push({ id: uid(), type: button.dataset.type, description: button.dataset.label, kcal: Number(button.dataset.kcal), protein: !!$("#meal-protein-next")?.checked });
     saveState(); celebrate(false); toast("Refeição registrada. 🍽️"); renderToday();
   }));
   $("[data-action='estimate-meal']")?.addEventListener("click", () => {
@@ -1082,9 +1299,14 @@ function bindToday() {
     const description = form.description.value.trim();
     let kcal = Number(form.kcal.value);
     if (!kcal) kcal = estimateCalories(description, form.type.value, Number(form.portion.value)).kcal;
-    dayState(selectedDate).meals.push({ id: uid(), type: form.type.value, description, kcal: Math.round(kcal) });
+    dayState(selectedDate).meals.push({ id: uid(), type: form.type.value, description, kcal: Math.round(kcal), protein: !!form.protein?.checked });
     saveState(); celebrate(false); toast("Refeição registrada. Consciência, sem culpa. 🍽️"); renderToday();
   });
+  $$("[data-action='toggle-protein']").forEach(button => button.addEventListener("click", () => {
+    const meal = dayState(selectedDate).meals.find(m => m.id === button.dataset.id);
+    if (meal) meal.protein = !meal.protein;
+    saveState(); renderToday();
+  }));
   $$("[data-action='delete-meal']").forEach(button => button.addEventListener("click", () => {
     const d = dayState(selectedDate);
     d.meals = d.meals.filter(meal => meal.id !== button.dataset.id);
@@ -1215,7 +1437,8 @@ async function importBackup(event) {
     state = { ...defaultState(), ...backup.state, settings: { ...defaultState().settings, ...(backup.state.settings || {}) },
       profile: { ...defaultState().profile, ...(backup.state.profile || {}) },
       book: { ...defaultState().book, ...(backup.state.book || {}), history: backup.state.book?.history || [] },
-      diary: Array.isArray(backup.state.diary) ? backup.state.diary : [] };
+      diary: Array.isArray(backup.state.diary) ? backup.state.diary : [],
+      weeklyReviews: Array.isArray(backup.state.weeklyReviews) ? backup.state.weeklyReviews : [] };
     saveState();
     await clearPhotos();
     for (const photo of backup.photos || []) await photoStore("readwrite", store => store.put(photo));

@@ -6,7 +6,9 @@ Aplicativo pessoal para acompanhar, durante 2027:
 - academia, corrida, leitura, trabalho, descanso e sono;
 - modo dia difícil, com versão mínima que conta como vitória;
 - check-in de energia, humor e sono;
-- alimentação com estimativa aproximada de calorias;
+- alimentação com estimativa aproximada de calorias e marcação simples de proteína;
+- cartão compacto "Cuidados do dia": água com meta editável, sono, alongamento de 5 minutos e prática diária de persuasão;
+- revisão semanal de domingo (o que funcionou, o que ajustar, foco da semana);
 - peso, cintura, roupas, fotos de progresso e antes/depois;
 - visual de jogo: HUD com nível e XP, missões diárias e semanais, estrelas e troféus;
 - ficha do personagem com nome, idade, altura, peso, características e objetivo;
