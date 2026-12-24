@@ -10,8 +10,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Minha Rotina">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="stylesheet" href="./styles.css">
   <title>Minha Rotina 2027</title>
 </head>
@@ -33,9 +33,9 @@
 
   <nav class="tabbar" aria-label="Navegação principal">
     <button type="button" data-tab="hoje" class="tab active"><span>◎</span>Hoje</button>
-    <button type="button" data-tab="semana" class="tab"><span>▦</span>Semana</button>
-    <button type="button" data-tab="progresso" class="tab"><span>↗</span>Progresso</button>
-    <button type="button" data-tab="evolucao" class="tab"><span>✦</span>Evolução</button>
+    <button type="button" data-tab="missoes" class="tab"><span>⚔️</span>Missões</button>
+    <button type="button" data-tab="diario" class="tab"><span>✍️</span>Diário</button>
+    <button type="button" data-tab="evolucao" class="tab"><span>🧙</span>Evolução</button>
   </nav>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -51,7 +51,9 @@
         <li><strong>Faça só o próximo passo.</strong><span>Não precisa pensar na semana inteira. Toque em “Concluir” quando terminar um bloco.</span></li>
         <li><strong>Dia difícil também conta.</strong><span>Ative o modo dia difícil e faça a versão mínima. Ela vale como vitória e mantém seu progresso.</span></li>
         <li><strong>Registre sem perfeccionismo.</strong><span>Comida, peso e treino são aproximações para enxergar tendências, não uma prova.</span></li>
-        <li><strong>Celebre a evolução.</strong><span>Na aba Evolução ficam peso, fotos, retrospectivas e um card bonito para publicar.</span></li>
+        <li><strong>Suba de nível.</strong><span>Na aba Missões ficam missões diárias e semanais, XP, troféus, o livro atual e o mapa da semana.</span></li>
+        <li><strong>Escreva no diário.</strong><span>Uma anotação rápida por dia já rende XP e vira memória da sua jornada.</span></li>
+        <li><strong>Celebre a evolução.</strong><span>Na aba Evolução ficam sua ficha de personagem, peso, fotos, retrospectivas e um card bonito para publicar.</span></li>
       </ol>
       <p class="privacy-note">🔒 Seus registros ficam salvos somente neste aparelho. Faça backup de vez em quando na aba Evolução.</p>
       <button class="primary-button" value="close">Entendi, vamos lá!</button>

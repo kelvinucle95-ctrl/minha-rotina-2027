@@ -41,7 +41,7 @@ Vamos traduzir os nomes estranhos com comparações simples:
    - Para descompactar: clique duas vezes no ZIP (Mac) ou clique com o botão
      direito e escolha **Extrair tudo** (Windows).
    - Dentro da pasta você deve ver arquivos como `index.html`, `app.js`,
-     `styles.css` e uma pasta chamada `icons`. Se estiver vendo isso, está certo.
+     `styles.css`, `icon.svg` e uma pasta chamada `icons`. Se estiver vendo isso, está certo.
 3. Seu **iPhone** por perto, conectado à internet.
 
 > **Sobre privacidade, antes de tudo:** o repositório será **público**, ou seja,
@@ -383,3 +383,15 @@ a conta só é necessária para publicar atualizações.
    **Evolução → Exportar backup**.
 
 Pronto. Agora é só manter a constância — um dia de cada vez, sem culpa. 💜
+
+
+---
+
+## Depois de instalar: as 4 abas do aplicativo
+
+- **Hoje** — missão do dia com porcentagem, seu nível e XP, rotina passo a passo, alimentação e check-in.
+- **Missões** — missões diárias e semanais que rendem XP, o livro que você está lendo (total de páginas e quantas já leu), o mapa da semana, seu progresso e os troféus.
+- **Diário** — um espaço rápido para anotar coisas do dia a dia. Dá para buscar, editar e excluir anotações.
+- **Evolução** — sua ficha de personagem (nome, idade, altura, peso e características), peso e medidas, fotos de progresso, retrospectiva para publicar e o backup.
+
+Tudo continua salvo somente no seu iPhone. Faça o backup de vez em quando em **Evolução → Exportar backup**.

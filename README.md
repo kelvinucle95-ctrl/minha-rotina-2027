@@ -8,7 +8,13 @@ Aplicativo pessoal para acompanhar, durante 2027:
 - check-in de energia, humor e sono;
 - alimentação com estimativa aproximada de calorias;
 - peso, cintura, roupas, fotos de progresso e antes/depois;
-- níveis, conquistas, retrospectiva mensal e anual e card para publicar.
+- visual de jogo: HUD com nível e XP, missões diárias e semanais, estrelas e troféus;
+- ficha do personagem com nome, idade, altura, peso, características e objetivo;
+- livro atual com total de páginas, páginas lidas e barra de progresso;
+- diário do dia a dia com busca, edição e humor;
+- retrospectiva mensal e anual e card para publicar.
+
+As abas são **Hoje**, **Missões** (missões, livro, mapa da semana, progresso e troféus), **Diário** e **Evolução** (ficha do personagem, peso, fotos, retrospectiva e backup).
 
 > **Nunca usou o GitHub?** Abra o arquivo **[GUIA-PASSO-A-PASSO.md](GUIA-PASSO-A-PASSO.md)**. Ele explica tudo com calma, sem comandos e sem terminal.
 
@@ -35,7 +41,7 @@ Aplicativo pessoal para acompanhar, durante 2027:
 ## Atualizar depois
 
 1. Substitua os arquivos alterados no repositório pelo site do GitHub.
-2. No arquivo `sw.js`, aumente a versão em `CACHE_VERSION` (por exemplo, de `v1` para `v2`).
+2. No arquivo `sw.js`, aumente a versão em `CACHE_VERSION` (por exemplo, de `v2` para `v3`).
 3. Aguarde a publicação do GitHub Pages e abra o aplicativo conectado à internet.
 4. Feche e abra novamente para carregar a versão nova.
 

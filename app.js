@@ -44,7 +44,10 @@ function defaultState() {
     settings: { startDate: START_DATE, why: "", calorieReference: 2200, eveningPrepItems: [...EVENING_PREP_DEFAULTS] },
     prepDone: {},
     days: {},
-    weights: []
+    weights: [],
+    profile: { name: "", age: "", heightCm: "", weightKg: "", title: "Aventureiro da Constância", goal: "Condicionamento e saúde", traits: "", showBmi: true, avatar: "" },
+    book: { title: "", author: "", totalPages: "", readPages: 0, startedAt: "", history: [] },
+    diary: []
   };
 }
 let state = loadState();
@@ -58,6 +61,8 @@ let includePhotoInCard = false;
 let photosCache = [];
 let compareBeforeId = "";
 let compareAfterId = "";
+let diarySearch = "";
+let editingDiaryId = "";
 
 function loadState() {
   try {
@@ -65,7 +70,10 @@ function loadState() {
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
     const base = defaultState();
-    return { ...base, ...parsed, settings: { ...base.settings, ...(parsed.settings || {}) } };
+    return { ...base, ...parsed, settings: { ...base.settings, ...(parsed.settings || {}) },
+      profile: { ...base.profile, ...(parsed.profile || {}) },
+      book: { ...base.book, ...(parsed.book || {}), history: parsed.book?.history || [] },
+      diary: Array.isArray(parsed.diary) ? parsed.diary : [] };
   } catch { return defaultState(); }
 }
 function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
@@ -185,6 +193,12 @@ function allStats() {
   }
   stats.xp += PREP_DEFAULTS.filter(i => state.prepDone[i.id]).length * 6;
   stats.xp += state.weights.length * 5 + photosCache.length * 10;
+  stats.diary = state.diary.length;
+  stats.xp += stats.diary * 4;
+  stats.bookPages = Number(state.book.readPages) || 0;
+  stats.booksDone = state.book.history.length;
+  stats.xp += Math.floor(stats.bookPages / 10) * 2 + stats.booksDone * 40;
+  if (state.profile.name && state.profile.age && state.profile.heightCm) stats.xp += 15;
   stats.treinos = stats.academia + stats.corrida;
   return stats;
 }
@@ -209,7 +223,12 @@ function achievements(stats) {
     ["📸", "Antes e depois", "Guardar 2 fotos de progresso", photosCache.length >= 2],
     ["🌤️", "Dia difícil vencido", "Usar uma versão mínima sem desistir", stats.minBlocks >= 1],
     ["🗓️", "30 dias ativos", "Acumular 30 dias com algum registro", stats.activeDays >= 30],
-    ["⭐", "100 dias ativos", "Acumular 100 dias com algum registro", stats.activeDays >= 100]
+    ["⭐", "100 dias ativos", "Acumular 100 dias com algum registro", stats.activeDays >= 100],
+    ["🧙", "Personagem criado", "Preencher nome, idade e altura na ficha", !!(state.profile.name && state.profile.age && state.profile.heightCm)],
+    ["📕", "Leitor em progresso", "Ler 100 páginas do livro atual ou de livros anteriores", (Number(state.book.readPages)||0) + state.book.history.reduce((a,b)=>a+(Number(b.totalPages)||0),0) >= 100],
+    ["🏅", "Livro concluído", "Terminar um livro inteiro", state.book.history.length >= 1],
+    ["✍️", "Cronista", "Escrever 7 entradas no diário", state.diary.length >= 7],
+    ["📓", "Diário vivo", "Escrever 30 entradas no diário", state.diary.length >= 30]
   ];
   return defs.map(([medal, title, description, unlocked]) => ({ medal, title, description, unlocked }));
 }
@@ -326,16 +345,218 @@ function celebrate(big = false) {
   requestAnimationFrame(frame);
 }
 
+
+/* ===== Jogo: missões, ficha do personagem, livro e diário ===== */
+function countInRange(fromIso, toIso, predicate) {
+  let total = 0;
+  for (let iso = fromIso; iso <= toIso; iso = addDays(iso, 1)) {
+    if (predicate(iso, peekDay(iso))) total++;
+  }
+  return total;
+}
+function questList() {
+  const today = todayISO();
+  const monday = startOfWeek(today);
+  const sunday = addDays(monday, 6);
+  const todayBlocks = isPrepPhase(today)
+    ? PREP_DEFAULTS.filter(i => state.prepDone[i.id]).length
+    : routineFor(today).filter(b => peekDay(today).done[b.id]).length;
+  const weekTreinos = countInRange(monday, sunday, iso => !isPrepPhase(iso) && routineFor(iso).some(b => ["academia","corrida"].includes(b.type) && peekDay(iso).done[b.id]));
+  const weekLeituras = countInRange(monday, sunday, iso => !isPrepPhase(iso) && routineFor(iso).some(b => b.type === "leitura" && peekDay(iso).done[b.id]));
+  const weekActive = countInRange(monday, sunday, iso => {
+    const d = peekDay(iso);
+    return Object.keys(d.done || {}).length || d.meals?.length || Object.keys(d.checkin || {}).length;
+  });
+  const weekDiary = state.diary.filter(e => e.date >= monday && e.date <= sunday).length;
+  const diaryToday = state.diary.some(e => e.date === today);
+  return [
+    { group: "Missões de hoje", icon: "⚔️", title: "Dar o primeiro passo", desc: "Concluir 1 bloco da missão do dia", progress: Math.min(1, todayBlocks), target: 1, xp: 10 },
+    { group: "Missões de hoje", icon: "🧭", title: "Check-in do herói", desc: "Registrar energia, humor e sono", progress: Object.keys(peekDay(today).checkin || {}).length ? 1 : 0, target: 1, xp: 8 },
+    { group: "Missões de hoje", icon: "🍎", title: "Combustível registrado", desc: "Anotar 1 refeição de hoje", progress: Math.min(1, peekDay(today).meals?.length || 0), target: 1, xp: 8 },
+    { group: "Missões de hoje", icon: "✍️", title: "Página do diário", desc: "Escrever uma anotação de hoje", progress: diaryToday ? 1 : 0, target: 1, xp: 10 },
+    { group: "Missões da semana", icon: "🏋️", title: "Semana forte", desc: "Treinar em 3 dias da semana", progress: Math.min(3, weekTreinos), target: 3, xp: 40 },
+    { group: "Missões da semana", icon: "📚", title: "Mente afiada", desc: "Fazer 2 sessões de leitura na semana", progress: Math.min(2, weekLeituras), target: 2, xp: 30 },
+    { group: "Missões da semana", icon: "🌟", title: "Constância lendária", desc: "Ter 5 dias ativos na semana", progress: Math.min(5, weekActive), target: 5, xp: 50 },
+    { group: "Missões da semana", icon: "📓", title: "Cronista da semana", desc: "Escrever no diário em 3 dias", progress: Math.min(3, weekDiary), target: 3, xp: 30 }
+  ].map(q => ({ ...q, done: q.progress >= q.target, percent: Math.round(q.progress / q.target * 100) }));
+}
+function questBonusXp() { return questList().filter(q => q.done).reduce((sum, q) => sum + q.xp, 0); }
+function totalXp() { return allStats().xp + questBonusXp(); }
+function bmiInfo() {
+  const kg = Number(String(state.profile.weightKg || latestWeight()?.kg || "").replace(",", "."));
+  const cm = Number(String(state.profile.heightCm || "").replace(",", "."));
+  if (!kg || !cm) return null;
+  return (kg / Math.pow(cm / 100, 2)).toFixed(1).replace(".", ",");
+}
+function latestWeight() { return [...state.weights].sort((a,b) => b.date.localeCompare(a.date))[0] || null; }
+function profileCard(compact = false) {
+  const pr = state.profile;
+  const bmi = bmiInfo();
+  const avatar = pr.avatar ? `<img class="avatar-img" src="${pr.avatar}" alt="Foto do personagem">` : `<div class="avatar-fallback">🧙</div>`;
+  if (compact) return `<section class="card hud-card"><div class="hud-top">${avatar}
+    <div class="hud-main"><strong>${escapeHTML(pr.name || "Seu personagem")}</strong>
+    <small>${escapeHTML(pr.title || "Aventureiro da Constância")}${pr.age ? ` • ${escapeHTML(pr.age)} anos` : ""}${pr.heightCm ? ` • ${escapeHTML(pr.heightCm)} cm` : ""}</small></div>
+    <button class="small-button" data-action="go-evolution">Editar ficha</button></div></section>`;
+  return `<section class="card"><p class="eyebrow">FICHA DO PERSONAGEM</p><h2>Quem está nessa jornada? 🧙</h2>
+    <div class="hud-top" style="margin-bottom:14px">${avatar}<div class="hud-main">
+      <strong>${escapeHTML(pr.name || "Seu personagem")}</strong>
+      <small>${escapeHTML(pr.title || "Aventureiro da Constância")}</small>
+      ${bmi && pr.showBmi ? `<small>IMC atual: ${bmi} — só um número de referência, sem julgamento. O que importa é a tendência e como você se sente.</small>` : ""}
+    </div></div>
+    <form id="profile-form"><div class="form-grid">
+      <label class="field">Nome ou apelido<input name="name" value="${escapeHTML(pr.name)}" placeholder="Como quer ser chamado?"></label>
+      <label class="field">Idade<input name="age" inputmode="numeric" value="${escapeHTML(pr.age)}" placeholder="Ex.: 30"></label>
+      <label class="field">Altura (cm)<input name="heightCm" inputmode="decimal" value="${escapeHTML(pr.heightCm)}" placeholder="Ex.: 175"></label>
+      <label class="field">Peso atual (kg)<input name="weightKg" inputmode="decimal" value="${escapeHTML(pr.weightKg || latestWeight()?.kg || "")}" placeholder="Ex.: 84,5"></label>
+      <label class="field">Título / classe<input name="title" value="${escapeHTML(pr.title)}" placeholder="Ex.: Guerreiro da Constância"></label>
+      <label class="field">Objetivo<input name="goal" value="${escapeHTML(pr.goal)}" placeholder="Ex.: condicionamento e saúde"></label>
+      <label class="field full">Características e pontos fortes<textarea name="traits" placeholder="Ex.: gosto de correr, sou persistente quando vejo progresso, prefiro treinar com música...">${escapeHTML(pr.traits)}</textarea></label>
+      <label class="field">Foto/avatar (opcional)<input type="file" name="avatar" accept="image/*"></label>
+      <label class="check-item"><input type="checkbox" name="showBmi" ${pr.showBmi ? "checked" : ""}><span>Mostrar IMC na ficha</span></label>
+    </div><button class="primary-button" style="margin-top:12px">Salvar ficha ✨</button></form></section>`;
+}
+function bookInfo() {
+  const total = Number(state.book.totalPages) || 0;
+  const read = Math.min(total || Infinity, Number(state.book.readPages) || 0);
+  const percent = total ? Math.round(read / total * 100) : 0;
+  const remaining = total ? Math.max(0, total - read) : 0;
+  const sessions = remaining ? Math.ceil(remaining / 12) : 0;
+  return { total, read, percent, remaining, sessions };
+}
+function bookCard() {
+  const b = state.book; const info = bookInfo();
+  return `<section class="card"><p class="eyebrow">MISSÃO DE LEITURA</p><h2>📖 Livro atual</h2>
+    ${b.title ? `<p style="margin:0 0 4px"><strong>${escapeHTML(b.title)}</strong>${b.author ? ` <span class="muted">— ${escapeHTML(b.author)}</span>` : ""}</p>
+    <div class="bar xp-bar" style="margin:10px 0"><i style="width:${info.percent}%"></i></div>
+    <p class="muted" style="margin:0">${info.read} de ${info.total || "?"} páginas • <strong>${info.percent}%</strong>${info.remaining ? ` • faltam ${info.remaining} páginas (umas ${info.sessions} sessões de leitura)` : " • livro concluído! 🎉"}</p>
+    <div class="actions" style="margin-top:12px">
+      <button class="small-button" data-action="book-pages" data-delta="-5">−5 pág.</button>
+      <button class="small-button" data-action="book-pages" data-delta="5">+5 pág.</button>
+      <button class="small-button" data-action="book-pages" data-delta="10">+10 pág.</button>
+      <button class="small-button" data-action="book-pages" data-delta="20">+20 pág.</button>
+      ${info.total && info.read >= info.total ? `<button class="primary-button" data-action="finish-book">Concluir livro 🏅</button>` : ""}
+    </div>` : `<p class="muted">Escolha o livro da vez e acompanhe as páginas como uma barra de progresso do jogo.</p>`}
+    <form id="book-form" style="margin-top:14px"><div class="form-grid">
+      <label class="field">Título do livro<input name="title" value="${escapeHTML(b.title)}" placeholder="Ex.: Como Fazer Amigos e Influenciar Pessoas"></label>
+      <label class="field">Autor (opcional)<input name="author" value="${escapeHTML(b.author)}" placeholder="Ex.: Dale Carnegie"></label>
+      <label class="field">Total de páginas<input name="totalPages" inputmode="numeric" value="${escapeHTML(b.totalPages)}" placeholder="Ex.: 320"></label>
+      <label class="field">Páginas já lidas<input name="readPages" inputmode="numeric" value="${Number(b.readPages) || 0}"></label>
+    </div><button class="primary-button" style="margin-top:12px">Salvar livro</button></form>
+    ${b.history.length ? `<h3 style="margin-top:18px">Livros concluídos 🏆</h3><div class="simple-list">${[...b.history].reverse().map(h => `<div class="simple-row"><div><strong>${escapeHTML(h.title)}</strong><small>${escapeHTML(h.author || "")}${h.totalPages ? ` • ${h.totalPages} páginas` : ""} • concluído em ${formatShort(h.finishedAt)}</small></div><span>🏅</span></div>`).join("")}</div>` : ""}
+  </section>`;
+}
+function questsCard() {
+  const quests = questList();
+  const groups = [...new Set(quests.map(q => q.group))];
+  return groups.map(group => `<section class="card"><p class="eyebrow">${group.toUpperCase()}</p>
+    <div class="quest-list">${quests.filter(q => q.group === group).map(q => `<article class="quest ${q.done ? "done" : ""}">
+      <div class="quest-icon">${q.done ? "✅" : q.icon}</div>
+      <div class="quest-main"><div class="quest-head"><strong>${q.title}</strong><span class="xp-pill">+${q.xp} XP</span></div>
+      <small class="muted">${q.desc} • ${q.progress}/${q.target}</small>
+      <div class="bar" style="margin-top:7px"><i style="width:${q.percent}%"></i></div></div></article>`).join("")}</div></section>`).join("");
+}
+function renderDiary() {
+  const query = diarySearch.trim().toLowerCase();
+  const entries = [...state.diary].sort((a,b) => b.date.localeCompare(a.date) || String(b.createdAt||"").localeCompare(String(a.createdAt||"")))
+    .filter(e => !query || e.text.toLowerCase().includes(query));
+  const editing = state.diary.find(e => e.id === editingDiaryId);
+  app.innerHTML = `${levelCard()}
+    <section class="card"><p class="eyebrow">DIÁRIO DE BORDO</p><h2>${editing ? "Editar anotação ✍️" : "Como foi o dia? ✍️"}</h2>
+      <p class="muted">Poucos toques: escreva o que aconteceu, uma ideia, uma vitória pequena ou algo pra lembrar amanhã.</p>
+      <form id="diary-form"><div class="form-grid">
+        <label class="field">Data<input type="date" name="date" value="${editing?.date || todayISO()}" required></label>
+        <label class="field">Humor do dia<select name="mood">
+          ${["", "😄 Ótimo", "🙂 Bom", "😐 Normal", "😕 Difícil", "😴 Cansado"].map(m => `<option value="${m}" ${editing?.mood === m ? "selected" : ""}>${m || "Não registrar"}</option>`).join("")}
+        </select></label>
+        <label class="field full">Anotação<textarea name="text" required placeholder="Hoje eu...">${escapeHTML(editing?.text || "")}</textarea></label>
+      </div><div class="actions" style="margin-top:12px">
+        <button class="primary-button">${editing ? "Salvar edição" : "Guardar no diário +4 XP"}</button>
+        ${editing ? `<button class="secondary-button" type="button" data-action="cancel-diary-edit">Cancelar</button>` : ""}
+      </div></form></section>
+    <section class="card"><h2>Suas anotações 📓</h2>
+      <label class="field">Buscar no diário<input id="diary-search" value="${escapeHTML(diarySearch)}" placeholder="Ex.: academia, ideia, família..."></label>
+      <div class="simple-list">${entries.length ? entries.map(e => `<article class="diary-entry">
+        <div class="quest-head"><strong style="text-transform:capitalize">${formatDate(e.date, { weekday: "short", day: "2-digit", month: "short" })}</strong><span>${escapeHTML(e.mood || "")}</span></div>
+        <p>${escapeHTML(e.text).replace(/\n/g, "<br>")}</p>
+        <div class="actions"><button class="small-button" data-action="edit-diary" data-id="${e.id}">Editar</button>
+        <button class="small-button" data-action="delete-diary" data-id="${e.id}">Excluir</button></div></article>`).join("")
+        : `<div class="empty">${query ? "Nada encontrado com essa busca." : "Seu diário começa com a primeira anotação. 🌱"}</div>`}</div>
+    </section>`;
+  bindDiary();
+}
+function bindDiary() {
+  bindCommon();
+  $("#diary-form")?.addEventListener("submit", event => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(event.target).entries());
+    if (!data.text.trim()) return;
+    if (editingDiaryId) {
+      const entry = state.diary.find(e => e.id === editingDiaryId);
+      if (entry) Object.assign(entry, { date: data.date, mood: data.mood, text: data.text.trim() });
+      editingDiaryId = "";
+      toast("Anotação atualizada. ✍️");
+    } else {
+      state.diary.push({ id: uid(), date: data.date, mood: data.mood, text: data.text.trim(), createdAt: new Date().toISOString() });
+      celebrate(false); toast("Diário atualizado. +4 XP ✍️");
+    }
+    saveState(); renderDiary();
+  });
+  $("#diary-search")?.addEventListener("input", event => {
+    diarySearch = event.target.value;
+    const pos = event.target.selectionStart;
+    renderDiary();
+    const input = $("#diary-search"); input.focus(); input.setSelectionRange(pos, pos);
+  });
+  $$("[data-action='edit-diary']").forEach(b => b.addEventListener("click", () => { editingDiaryId = b.dataset.id; renderDiary(); }));
+  $("[data-action='cancel-diary-edit']")?.addEventListener("click", () => { editingDiaryId = ""; renderDiary(); });
+  $$("[data-action='delete-diary']").forEach(b => b.addEventListener("click", () => {
+    if (!confirm("Excluir esta anotação do diário?")) return;
+    state.diary = state.diary.filter(e => e.id !== b.dataset.id);
+    if (editingDiaryId === b.dataset.id) editingDiaryId = "";
+    saveState(); renderDiary();
+  }));
+}
+function bindBook() {
+  $("#book-form")?.addEventListener("submit", event => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(event.target).entries());
+    const total = Math.max(0, Number(data.totalPages) || 0);
+    state.book = { ...state.book, title: data.title.trim(), author: data.author.trim(), totalPages: total || "",
+      readPages: Math.max(0, Math.min(total || Infinity, Number(data.readPages) || 0)),
+      startedAt: state.book.startedAt || todayISO() };
+    saveState(); celebrate(false); toast("Livro salvo. Boa leitura! 📖"); render();
+  });
+  $$("[data-action='book-pages']").forEach(b => b.addEventListener("click", () => {
+    const info = bookInfo();
+    state.book.readPages = Math.max(0, Math.min(info.total || Infinity, info.read + Number(b.dataset.delta)));
+    saveState();
+    if (info.total && state.book.readPages >= info.total) { celebrate(true); toast("Você chegou ao fim do livro! Toque em concluir. 🏅"); }
+    else toast(`Progresso salvo: ${state.book.readPages} páginas. 📖`);
+    render();
+  }));
+  $("[data-action='finish-book']")?.addEventListener("click", () => {
+    if (!state.book.title) return;
+    state.book.history.push({ title: state.book.title, author: state.book.author, totalPages: state.book.totalPages, finishedAt: todayISO() });
+    state.book = { ...state.book, title: "", author: "", totalPages: "", readPages: 0, startedAt: "" };
+    saveState(); celebrate(true); toast("Livro concluído e guardado no seu hall da fama! 🏆 +40 XP"); render();
+  });
+}
+
 function levelCard() {
   const stats = allStats();
-  const level = levelInfo(stats.xp);
-  return `<section class="card">
-    <div class="level-row">
-      <div class="level-badge">Nv ${level.level}</div>
-      <div><strong>${stats.xp} XP de constância</strong><div class="bar" style="margin-top:8px"><i style="width:${level.percent}%"></i></div>
-      <small class="muted">Faltam ${level.next - stats.xp} XP para o nível ${level.level + 1}. Seu progresso nunca volta a zero.</small></div>
-      <div style="font-size:1.7rem">⭐</div>
+  const xp = stats.xp + questBonusXp();
+  const level = levelInfo(xp);
+  const stars = Math.floor(xp / 50);
+  const pr = state.profile;
+  const avatar = pr.avatar ? `<img class="avatar-img" src="${pr.avatar}" alt="Foto do personagem">` : `<div class="avatar-fallback">🧙</div>`;
+  return `<section class="card hud-card">
+    <div class="hud-top">${avatar}
+      <div class="hud-main"><strong>${escapeHTML(pr.name || "Seu personagem")} <span class="level-chip">Nv ${level.level}</span></strong>
+      <small>${escapeHTML(pr.title || "Aventureiro da Constância")}</small></div>
+      <div class="hud-coins"><span title="Estrelas de constância">⭐ ${stars}</span><span title="Dias ativos">🔥 ${stats.activeDays}</span></div>
     </div>
+    <div class="bar xp-bar" style="margin-top:13px"><i style="width:${level.percent}%"></i></div>
+    <small class="muted">${xp} XP • faltam ${level.next - xp} XP para o nível ${level.level + 1}. Seu progresso nunca volta a zero.</small>
   </section>`;
 }
 function missionCard(iso) {
@@ -378,7 +599,7 @@ function detailFields(blockItem, detail = {}) {
     <label class="field">Tempo<input name="tempo" value="${escapeHTML(detail.tempo || "")}" placeholder="Ex.: 28 min"></label>
     <label class="field full">Como foi?<input name="nota" value="${escapeHTML(detail.nota || "")}" placeholder="Ritmo, respiração, sensação..."></label></div>`;
   if (blockItem.type === "leitura") return `<div class="form-grid">
-    <label class="field">Livro<input name="livro" value="${escapeHTML(detail.livro || "")}" placeholder="Nome do livro"></label>
+    <label class="field">Livro<input name="livro" value="${escapeHTML(detail.livro || state.book.title || "")}" placeholder="Nome do livro"></label>
     <label class="field">Páginas<input name="paginas" value="${escapeHTML(detail.paginas || "")}" placeholder="Ex.: 32–48"></label>
     <label class="field full">Ideia principal e aplicação<textarea name="ideia" placeholder="3 ideias e 1 forma de aplicar">${escapeHTML(detail.ideia || "")}</textarea></label></div>`;
   return "";
@@ -488,6 +709,7 @@ function renderToday() {
       </section>
       <section class="card"><p class="eyebrow">LINHA DO TEMPO</p><h2>Seu dia, passo a passo</h2>
       <div class="timeline">${blocks.map(b => blockCard(iso, b)).join("")}</div></section>`}
+    ${state.book.title ? bookCard() : ""}
     ${checkinCard(iso)}
     ${foodCard(iso)}
     ${eveningPrepCard(iso)}
@@ -556,6 +778,11 @@ function renderProgress() {
   const rhythm = weeklyRhythm();
   const notes = readingNotes();
   app.innerHTML = `${levelCard()}
+    ${questsCard()}
+    ${bookCard()}
+    <section class="card"><p class="eyebrow">MAPA DA SEMANA</p><h2>Sua semana em um olhar 🗺️</h2>
+      <p class="muted">Academia seg/qua/sex, corrida ter/sáb e leitura ao longo da semana.</p>
+      <button class="primary-button" data-action="go-week">Abrir a semana</button></section>
     <section class="card"><p class="eyebrow">SEU PROGRESSO</p><h2>Constância que se acumula 📈</h2>
       <p class="muted">Um dia ruim não apaga nada daqui. Tudo que você já fez continua contando.</p>
       <div class="grid three">
@@ -570,7 +797,7 @@ function renderProgress() {
       <div class="heatmap">${heatDays.map(iso => `<span class="heat l${heatLevel(iso)}" title="${formatShort(iso)} — ${missionInfo(iso).percent}%"></span>`).join("")}</div></section>
     <section class="card"><h2>Ritmo semanal</h2><p class="muted">Média da missão nas últimas semanas. Tendência importa mais que perfeição.</p>
       ${rhythm.map(week => `<div class="range-row" style="grid-template-columns:58px 1fr 48px;margin:11px 0"><span>${week.label}</span><span class="bar"><i style="width:${week.percent}%"></i></span><strong>${week.percent}%</strong></div>`).join("")}</section>
-    <section class="card"><h2>Conquistas 🏅</h2><div class="achievements">
+    <section class="card"><h2>Troféus e conquistas 🏆</h2><div class="achievements">
       ${achievements(stats).map(a => `<article class="achievement ${a.unlocked ? "unlocked" : ""}"><div class="medal">${a.medal}</div><strong>${a.title}</strong><p>${a.description}</p><p>${a.unlocked ? "✓ Desbloqueada" : "Ainda vem aí"}</p></article>`).join("")}
     </div></section>
     <section class="card"><h2>Leituras anotadas 📚</h2>
@@ -634,6 +861,7 @@ function renderEvolution() {
   const before = photosCache.find(p => p.id === compareBeforeId) || photosCache[0];
   const after = photosCache.find(p => p.id === compareAfterId) || photosCache[photosCache.length - 1];
   app.innerHTML = `
+    ${profileCard()}
     <section class="card"><p class="eyebrow">EVOLUÇÃO</p><h2>Peso e medidas ⚖️</h2>
       <p class="muted">A balança oscila. Olhe a tendência de semanas, a cintura e como as roupas vestem.</p>
       ${weightChart()}
@@ -762,11 +990,16 @@ function render() {
   $$(".tab").forEach(tab => tab.classList.toggle("active", tab.dataset.tab === currentTab));
   if (currentTab === "hoje") renderToday();
   else if (currentTab === "semana") renderWeek();
-  else if (currentTab === "progresso") renderProgress();
+  else if (currentTab === "missoes" || currentTab === "progresso") renderProgress();
+  else if (currentTab === "diario") renderDiary();
   else renderEvolution();
   window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 function bindCommon() {
+  $$("[data-action='go-week']").forEach(b => b.addEventListener("click", () => { currentTab = "semana"; render(); }));
+  $$("[data-action='go-missions']").forEach(b => b.addEventListener("click", () => { currentTab = "missoes"; render(); }));
+  $$("[data-action='go-evolution']").forEach(b => b.addEventListener("click", () => { currentTab = "evolucao"; render(); }));
+  bindBook();
   $$("[data-action='open-day']").forEach(button => button.addEventListener("click", () => {
     selectedDate = button.dataset.date; currentTab = "hoje"; render();
   }));
@@ -793,11 +1026,11 @@ function bindToday() {
     renderToday();
   }));
   $$("[data-action='complete-block']").forEach(button => button.addEventListener("click", () => {
-    const beforeLevel = levelInfo(allStats().xp).level;
+    const beforeLevel = levelInfo(totalXp()).level;
     dayState(selectedDate).done[button.dataset.block] = button.dataset.mode;
     saveState();
     const info = missionInfo(selectedDate);
-    const afterLevel = levelInfo(allStats().xp).level;
+    const afterLevel = levelInfo(totalXp()).level;
     if (info.percent === 100) { celebrate(true); toast("Missão do dia concluída! Orgulho define. 🏆"); }
     else if (afterLevel > beforeLevel) { celebrate(true); toast(`Você subiu para o nível ${afterLevel}! ⭐`); }
     else { celebrate(false); toast(button.dataset.mode === "min" ? "Versão mínima feita — vitória registrada! 🌤️" : "Passo concluído. Muito bem! 🎉"); }
@@ -809,7 +1042,17 @@ function bindToday() {
   }));
   $$("[data-detail-form]").forEach(form => form.addEventListener("submit", event => {
     event.preventDefault();
-    dayState(selectedDate).details[form.dataset.detailForm] = Object.fromEntries(new FormData(form).entries());
+    const detailData = Object.fromEntries(new FormData(form).entries());
+    dayState(selectedDate).details[form.dataset.detailForm] = detailData;
+    if (form.dataset.detailForm === "leitura") {
+      if (detailData.livro && !state.book.title) state.book.title = detailData.livro;
+      const pageNumbers = String(detailData.paginas || "").match(/\d+/g);
+      if (pageNumbers?.length && state.book.title) {
+        const endPage = Math.max(...pageNumbers.map(Number));
+        const total = Number(state.book.totalPages) || Infinity;
+        if (endPage > (Number(state.book.readPages) || 0)) state.book.readPages = Math.min(total, endPage);
+      }
+    }
     saveState(); toast("Detalhes salvos. 📝"); renderToday();
   }));
   $$("[data-checkin]").forEach(input => input.addEventListener("input", () => {
@@ -865,12 +1108,31 @@ function bindToday() {
 }
 function bindEvolution() {
   bindCommon();
+  $("#profile-form")?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = event.target;
+    const data = Object.fromEntries(new FormData(form).entries());
+    const previousWeight = Number(String(state.profile.weightKg || "").replace(",", "."));
+    state.profile = { ...state.profile, name: data.name.trim(), age: data.age, heightCm: data.heightCm,
+      weightKg: data.weightKg, title: data.title.trim() || "Aventureiro da Constância",
+      goal: data.goal.trim(), traits: data.traits.trim(), showBmi: !!data.showBmi };
+    const newWeight = Number(String(data.weightKg || "").replace(",", "."));
+    if (newWeight && newWeight !== previousWeight && latestWeight()?.kg !== newWeight) {
+      state.weights.push({ id: uid(), date: todayISO(), kg: newWeight, cintura: "", roupas: "" });
+    }
+    const avatarFile = form.avatar.files?.[0];
+    if (avatarFile) {
+      try { state.profile.avatar = await compressImage(avatarFile); } catch { toast("Não consegui ler essa foto, mas a ficha foi salva."); }
+    }
+    saveState(); celebrate(false); toast("Ficha do personagem salva! 🧙 +15 XP ao completar nome, idade e altura."); renderEvolution();
+  });
   $("#weight-form")?.addEventListener("submit", event => {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(event.target).entries());
     const kg = Number(String(data.kg).replace(",", "."));
     if (!kg) { toast("Confira o peso digitado."); return; }
     state.weights.push({ id: uid(), date: data.date, kg, cintura: data.cintura, roupas: data.roupas });
+    state.profile.weightKg = String(kg).replace(".", ",");
     saveState(); celebrate(false); toast("Evolução registrada. Olhe a tendência, não um dia só. ⚖️"); renderEvolution();
   });
   $$("[data-action='delete-weight']").forEach(button => button.addEventListener("click", () => {
@@ -950,7 +1212,10 @@ async function importBackup(event) {
     const backup = JSON.parse(await file.text());
     if (backup.app !== "minha-rotina-2027" || !backup.state) throw new Error("formato");
     if (!confirm("Importar este backup e substituir os dados atuais do aparelho?")) return;
-    state = { ...defaultState(), ...backup.state, settings: { ...defaultState().settings, ...(backup.state.settings || {}) } };
+    state = { ...defaultState(), ...backup.state, settings: { ...defaultState().settings, ...(backup.state.settings || {}) },
+      profile: { ...defaultState().profile, ...(backup.state.profile || {}) },
+      book: { ...defaultState().book, ...(backup.state.book || {}), history: backup.state.book?.history || [] },
+      diary: Array.isArray(backup.state.diary) ? backup.state.diary : [] };
     saveState();
     await clearPhotos();
     for (const photo of backup.photos || []) await photoStore("readwrite", store => store.put(photo));

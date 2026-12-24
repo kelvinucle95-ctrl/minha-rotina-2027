@@ -1,17 +1,14 @@
 "use strict";
 /* Ao atualizar o aplicativo, troque o número da versão abaixo (ex.: v2, v3...).
    Isso faz o iPhone buscar os arquivos novos em vez de usar a cópia antiga. */
-const CACHE_VERSION = "minha-rotina-2027-v1";
+const CACHE_VERSION = "minha-rotina-2027-v2";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
   "./manifest.webmanifest",
-  "./icons/icon-180.png",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/icon-maskable-512.png"
+  "./icon.svg"
 ];
 
 self.addEventListener("install", event => {
