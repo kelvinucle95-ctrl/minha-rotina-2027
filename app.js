@@ -762,14 +762,20 @@ function careCard(iso) {
   const slept = sleepMinutes(care);
   return `<section class="card care-card"><p class="eyebrow">CUIDADOS DO DIA</p><h2>Pequenos cuidados, grande constância 🌱</h2>
     <div class="care-list">
-      <div class="care-row">
-        <div class="care-main"><strong>💧 Água</strong><small>${formatLiters(waterMl)} de ${formatLiters(goalMl)}${waterMl >= goalMl ? " • meta batida! 🎉" : ""}</small>
-          <span class="bar care-bar"><i style="width:${Math.min(100, Math.round(waterMl / goalMl * 100))}%"></i></span></div>
-        <div class="care-actions">
-          <button class="small-button care-step water-step" data-action="water-change" data-delta="-250" aria-label="Tirar 250 ml de água">−250</button>
-          <button class="small-button care-step water-step" data-action="water-change" data-delta="250" aria-label="Adicionar 250 ml de água">+250 ml</button>
-          <button class="small-button care-step water-step" data-action="water-change" data-delta="500" aria-label="Adicionar 500 ml de água">+500 ml</button>
-          <label class="water-goal">meta (L)<input id="water-goal" type="number" min="0.25" max="5" step="0.25" inputmode="decimal" value="${waterGoalLiters()}" aria-label="Meta diária de água em litros"></label>
+      <div class="care-row water-row">
+        <div class="water-head">
+          <strong>💧 Água</strong>
+          <span class="water-amount">${formatLiters(waterMl)}<small> de ${formatLiters(goalMl)}</small></span>
+        </div>
+        <span class="bar water-bar"><i style="width:${Math.min(100, Math.round(waterMl / goalMl * 100))}%"></i></span>
+        <div class="water-buttons">
+          <button class="small-button water-step" data-action="water-change" data-delta="-250" aria-label="Tirar 250 ml de água">−250 ml</button>
+          <button class="small-button water-step" data-action="water-change" data-delta="250" aria-label="Adicionar 250 ml de água">+250 ml</button>
+          <button class="small-button water-step" data-action="water-change" data-delta="500" aria-label="Adicionar 500 ml de água">+500 ml</button>
+        </div>
+        <div class="water-foot">
+          <span>${waterMl >= goalMl ? "Meta batida! 🎉" : `Faltam ${formatLiters(goalMl - waterMl)}`}</span>
+          <label class="water-goal">meta <input id="water-goal" type="number" min="0.25" max="5" step="0.25" inputmode="decimal" value="${waterGoalLiters()}" aria-label="Meta diária de água em litros"> L</label>
         </div>
       </div>
       <div class="care-row">
