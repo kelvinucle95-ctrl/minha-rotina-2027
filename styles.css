@@ -186,7 +186,7 @@ html[data-theme="dark"] .xp-pill{color:#cccccc}
 .tabbar{grid-template-columns:repeat(4,1fr)}
 @media(max-width:560px){.hud-coins{font-size:.86rem}.quest{grid-template-columns:42px 1fr;padding:11px}.quest-icon{width:42px;height:42px}}
 
-/* ===== Tema RPG: pergaminho areia e marrom ===== */
+/* ===== Estrutura RPG (cores substituídas pelo tema preto/branco abaixo) ===== */
 h1,h2{font-family:"Iowan Old Style",Palatino,"Palatino Linotype",Georgia,serif;letter-spacing:-.01em}
 .eyebrow{color:var(--gold)}
 .hero .eyebrow{color:#cccccc}
@@ -316,3 +316,7 @@ html[data-theme="dark"] .toast{background:#f5f5f3;color:#0a0a0a}
 .gym-locked{display:grid;gap:7px;padding:13px;border:1px dashed var(--border);border-radius:16px;background:var(--surface-2);margin-bottom:12px}
 .gym-locked span{color:var(--muted);font-size:.92rem}
 .gym-locked button{justify-self:start}
+
+/* Água em litros: botões rápidos */
+.water-step{width:auto;min-width:52px;padding:0 9px;font-size:.82rem;white-space:nowrap}
+.care-actions{flex-wrap:wrap;justify-content:flex-end}

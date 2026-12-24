@@ -68,7 +68,7 @@ function defaultState() {
   return {
     version: 1,
     theme: "auto",
-    settings: { startDate: START_DATE, why: "", calorieReference: 2200, waterGoal: 8, gymEnrolled: false, gymEnrolledAt: "", eveningPrepItems: [...EVENING_PREP_DEFAULTS] },
+    settings: { startDate: START_DATE, why: "", calorieReference: 2200, waterGoalLiters: 2, gymEnrolled: false, gymEnrolledAt: "", eveningPrepItems: [...EVENING_PREP_DEFAULTS] },
     prepDone: {},
     days: {},
     weights: [],
@@ -95,6 +95,12 @@ let editingDiaryId = "";
 function normalizeSettings(settings = {}) {
   const merged = { ...defaultState().settings, ...settings };
   if (merged.startDate === LEGACY_START_DATE) merged.startDate = START_DATE;
+  // Migração: meta antiga em copos (250 ml cada) vira litros.
+  if (!(Number(settings.waterGoalLiters) > 0) && Number(settings.waterGoal) > 0) {
+    merged.waterGoalLiters = Number(settings.waterGoal) * 0.25;
+  }
+  merged.waterGoalLiters = Math.max(0.25, Math.min(5, Number(merged.waterGoalLiters) || 2));
+  merged.waterGoal = Math.round(merged.waterGoalLiters / 0.25); // compatibilidade com backups antigos
   merged.gymEnrolled = !!merged.gymEnrolled;
   merged.gymEnrolledAt = merged.gymEnrolledAt || "";
   return merged;
@@ -126,19 +132,32 @@ function formatDate(iso, options = { weekday: "long", day: "numeric", month: "lo
   return new Intl.DateTimeFormat("pt-BR", options).format(parseISO(iso));
 }
 function formatShort(iso) { return formatDate(iso, { day: "2-digit", month: "2-digit", year: "numeric" }); }
-function defaultCare() { return { water: 0, sleepStart: "", sleepEnd: "", stretch: false, persuasion: false }; }
+function defaultCare() { return { waterMl: 0, water: 0, sleepStart: "", sleepEnd: "", stretch: false, persuasion: false }; }
+function normalizeCare(care = {}) {
+  // Migração: copos antigos (250 ml cada) viram mililitros, sem perder registros.
+  const waterMl = Number.isFinite(Number(care.waterMl)) && care.waterMl !== undefined && care.waterMl !== null && care.waterMl !== ""
+    ? Math.max(0, Number(care.waterMl))
+    : Math.max(0, (Number(care.water) || 0) * 250);
+  return { ...defaultCare(), ...care, waterMl, water: waterMl / 250 };
+}
+function waterMlOf(care = {}) { return normalizeCare(care).waterMl; }
+function formatLiters(ml) {
+  const liters = (Number(ml) || 0) / 1000;
+  return liters.toFixed(2).replace(/\.?0+$/, "").replace(".", ",") + " L";
+}
 function dayState(iso) {
   if (!state.days[iso]) state.days[iso] = { done: {}, details: {}, checkin: {}, meals: [], eveningPrep: {}, care: defaultCare() };
   const d = state.days[iso];
   d.done ||= {}; d.details ||= {}; d.checkin ||= {}; d.meals ||= []; d.eveningPrep ||= {};
-  d.care = { ...defaultCare(), ...(d.care || {}) };
+  d.care = normalizeCare(d.care || {});
   return d;
 }
 function peekDay(iso) {
   const d = state.days[iso] || { done: {}, details: {}, checkin: {}, meals: [], eveningPrep: {}, care: defaultCare() };
-  return { ...d, care: { ...defaultCare(), ...(d.care || {}) } };
+  return { ...d, care: normalizeCare(d.care || {}) };
 }
-function waterGoal() { return Math.max(1, Math.min(20, Number(state.settings.waterGoal) || 8)); }
+function waterGoalLiters() { return Math.max(0.25, Math.min(5, Number(state.settings.waterGoalLiters) || 2)); }
+function waterGoalMl() { return Math.round(waterGoalLiters() * 1000); }
 function sleepMinutes(care = {}) {
   if (!care.sleepStart || !care.sleepEnd) return 0;
   const [sh, sm] = care.sleepStart.split(":").map(Number);
@@ -172,7 +191,7 @@ function routineFor(iso) {
     : block("academia", time, "Treino em casa — corpo todo", "Peso do corpo, leve e sem pressa. Descanse 40–60 segundos entre as séries e pare se sentir dor aguda, tontura ou falta de ar forte.", "🏠", "casa", { min: "Fazer 1 série leve de agachamento, flexão na parede e ponte de glúteo — ou caminhar 10 minutos.", exercises: HOME_WORKOUT, gymLocked: true });
   const sleep = block("dormir", "22:30", "Dormir", "Desligar as telas e descansar. Sono também é treino.", "🌙", "sono", { min: "Deitar 15 minutos mais cedo que o habitual." });
   const gymEvening = [
-    block("acordar", "06:25", "Acordar", "Levantar, luz no rosto e começar o dia.", "☀️", "acordar", { min: "Levantar e beber um copo de água." }),
+    block("acordar", "06:25", "Acordar", "Levantar, luz no rosto e começar o dia.", "☀️", "acordar", { min: "Levantar e beber água." }),
     block("sair", "07:15", "Sair de casa", "Deslocamento para o trabalho.", "🚌", "deslocamento", { mission: false }),
     workPresencial,
     block("chegar", "18:45", "Chegar, lanchar e trocar de roupa", "Passar em casa primeiro, como você prefere.", "🥪", "rotina", { mission: false }),
@@ -192,21 +211,21 @@ function routineFor(iso) {
       sleep
     ],
     2: [
-      block("acordar", "06:40", "Acordar", "Roupa de corrida já separada.", "☀️", "acordar", { min: "Levantar e beber um copo de água." }),
+      block("acordar", "06:40", "Acordar", "Roupa de corrida já separada.", "☀️", "acordar", { min: "Levantar e beber água." }),
       block("corrida", "07:00–07:30", "Corrida leve intervalada", "Comece com 1 min de trote leve e 2 min de caminhada, em ritmo conversável.", "👟", "corrida", { min: "Caminhar 10 minutos." }),
       workHome,
       block("leitura", "20:30–21:00", "Leitura — persuasão e comunicação", "25 minutos de leitura + 5 de anotações: 3 ideias e 1 aplicação.", "📚", "leitura", { min: "Ler 5 minutos e anotar 1 ideia." }),
       sleep
     ],
     3: [
-      block("acordar", "06:25", "Acordar", "Roupa de treino separada da véspera facilita tudo.", "☀️", "acordar", { min: "Levantar e beber um copo de água." }),
+      block("acordar", "06:25", "Acordar", "Roupa de treino separada da véspera facilita tudo.", "☀️", "acordar", { min: "Levantar e beber água." }),
       strengthBlock("06:50–07:30", "Treino da manhã, depois banho e café antes do trabalho."),
       workHome,
       block("descanso", "Noite", "Noite livre", "Descansar também faz parte do plano.", "🌿", "descanso", { mission: false }),
       sleep
     ],
     4: [
-      block("acordar", "06:25", "Acordar", "Dia presencial, sem treino hoje.", "☀️", "acordar", { min: "Levantar e beber um copo de água." }),
+      block("acordar", "06:25", "Acordar", "Dia presencial, sem treino hoje.", "☀️", "acordar", { min: "Levantar e beber água." }),
       block("sair", "07:15", "Sair de casa", "Deslocamento para o trabalho.", "🚌", "deslocamento", { mission: false }),
       workPresencial,
       block("descanso", "18:45", "Chegar e descansar", "Quinta é descanso do treino. Aproveite.", "🌿", "descanso", { mission: false }),
@@ -215,7 +234,7 @@ function routineFor(iso) {
     ],
     5: gymEvening,
     6: [
-      block("acordar", "08:30", "Acordar", "Café com calma antes da corrida.", "☀️", "acordar", { min: "Levantar e beber um copo de água." }),
+      block("acordar", "08:30", "Acordar", "Café com calma antes da corrida.", "☀️", "acordar", { min: "Levantar e beber água." }),
       block("corrida", "09:00–09:40", "Corrida leve intervalada", "Superfície plana, aquecimento e volta à calma caminhando.", "👟", "corrida", { min: "Caminhar 15 minutos." }),
       block("descanso", "Restante do dia", "Descanso e vida pessoal", "Fim de semana livre, como combinado.", "🌿", "descanso", { mission: false }),
       sleep
@@ -242,7 +261,7 @@ function missionInfo(iso) {
 
 function allStats() {
   const stats = { academia: 0, casa: 0, corrida: 0, leitura: 0, blocks: 0, minBlocks: 0, checkins: 0, meals: 0, activeDays: 0, xp: 0,
-    waterGoalDays: 0, sleepDays: 0, sleepMinutesTotal: 0, stretchDays: 0, persuasionDays: 0, proteinMeals: 0 };
+    waterGoalDays: 0, waterMlTotal: 0, sleepDays: 0, sleepMinutesTotal: 0, stretchDays: 0, persuasionDays: 0, proteinMeals: 0 };
   for (const [iso, d] of Object.entries(state.days)) {
     let active = false;
     const blocks = isPrepPhase(iso) ? [] : routineFor(iso);
@@ -259,10 +278,10 @@ function allStats() {
     stats.meals += d.meals?.length || 0;
     stats.xp += (d.meals?.length || 0) * 3;
     if (d.meals?.length) active = true;
-    const care = { ...defaultCare(), ...(d.care || {}) };
-    const goal = waterGoal();
-    if (care.water > 0) { active = true; stats.xp += Math.min(care.water, goal); }
-    if (care.water >= goal) { stats.waterGoalDays++; stats.xp += 4; }
+    const care = normalizeCare(d.care || {});
+    const goalMl = waterGoalMl();
+    if (care.waterMl > 0) { active = true; stats.waterMlTotal += care.waterMl; stats.xp += Math.min(Math.floor(care.waterMl / 250), Math.floor(goalMl / 250)); }
+    if (care.waterMl >= goalMl) { stats.waterGoalDays++; stats.xp += 4; }
     const slept = sleepMinutes(care);
     if (slept) { active = true; stats.sleepDays++; stats.sleepMinutesTotal += slept; stats.xp += 4; }
     if (care.stretch) { active = true; stats.stretchDays++; stats.xp += 6; }
@@ -454,7 +473,7 @@ function questList() {
   const weekActive = countInRange(monday, sunday, iso => {
     const d = peekDay(iso);
     const care = d.care || {};
-    return Object.keys(d.done || {}).length || d.meals?.length || Object.keys(d.checkin || {}).length || care.water || care.stretch || care.persuasion || sleepMinutes(care);
+    return Object.keys(d.done || {}).length || d.meals?.length || Object.keys(d.checkin || {}).length || waterMlOf(care) || care.stretch || care.persuasion || sleepMinutes(care);
   });
   const weekDiary = state.diary.filter(e => e.date >= monday && e.date <= sunday).length;
   const diaryToday = state.diary.some(e => e.date === today);
@@ -466,7 +485,7 @@ function questList() {
     { group: "Missões de hoje", icon: "🧭", title: "Check-in do herói", desc: "Registrar energia, humor e sono", progress: Object.keys(peekDay(today).checkin || {}).length ? 1 : 0, target: 1, xp: 8 },
     { group: "Missões de hoje", icon: "🍎", title: "Combustível registrado", desc: "Anotar 1 refeição de hoje", progress: Math.min(1, peekDay(today).meals?.length || 0), target: 1, xp: 8 },
     { group: "Missões de hoje", icon: "✍️", title: "Página do diário", desc: "Escrever uma anotação de hoje", progress: diaryToday ? 1 : 0, target: 1, xp: 10 },
-    { group: "Missões de hoje", icon: "💧", title: "Hidratação do herói", desc: `Beber ${waterGoal()} copos de água`, progress: Math.min(waterGoal(), todayCare.water || 0), target: waterGoal(), xp: 10 },
+    { group: "Missões de hoje", icon: "💧", title: "Hidratação do herói", desc: `Beber ${formatLiters(waterGoalMl())} de água`, progress: Math.min(waterGoalMl(), waterMlOf(todayCare)), target: waterGoalMl(), progressLabel: `${formatLiters(Math.min(waterGoalMl(), waterMlOf(todayCare)))} de ${formatLiters(waterGoalMl())}`, xp: 10 },
     { group: "Missões de hoje", icon: "🍗", title: "Proteína no prato", desc: "Ter proteína em 2 refeições", progress: Math.min(2, proteinCount(today)), target: 2, xp: 10 },
     { group: "Missões de hoje", icon: "🗣️", title: "Prática de persuasão", desc: persuasionPractice(today), progress: todayCare.persuasion ? 1 : 0, target: 1, xp: 12 },
     { group: "Missões da semana", icon: "🏋️", title: "Semana forte", desc: "Treinar em 3 dias da semana", progress: Math.min(3, weekTreinos), target: 3, xp: 40 },
@@ -549,7 +568,7 @@ function questsCard() {
     <div class="quest-list">${quests.filter(q => q.group === group).map(q => `<article class="quest ${q.done ? "done" : ""}">
       <div class="quest-icon">${q.done ? "✅" : q.icon}</div>
       <div class="quest-main"><div class="quest-head"><strong>${q.title}</strong><span class="xp-pill">+${q.xp} XP</span></div>
-      <small class="muted">${q.desc} • ${q.progress}/${q.target}</small>
+      <small class="muted">${q.desc} • ${q.progressLabel || `${q.progress}/${q.target}`}</small>
       <div class="bar" style="margin-top:7px"><i style="width:${q.percent}%"></i></div></div></article>`).join("")}</div></section>`).join("");
 }
 function renderDiary() {
@@ -738,18 +757,19 @@ function blockCard(iso, blockItem) {
 }
 function careCard(iso) {
   const care = peekDay(iso).care;
-  const goal = waterGoal();
-  const water = Math.max(0, Number(care.water) || 0);
+  const goalMl = waterGoalMl();
+  const waterMl = waterMlOf(care);
   const slept = sleepMinutes(care);
   return `<section class="card care-card"><p class="eyebrow">CUIDADOS DO DIA</p><h2>Pequenos cuidados, grande constância 🌱</h2>
     <div class="care-list">
       <div class="care-row">
-        <div class="care-main"><strong>💧 Água</strong><small>${water} de ${goal} copos${water >= goal ? " • meta batida! 🎉" : ""}</small>
-          <span class="bar care-bar"><i style="width:${Math.min(100, Math.round(water / goal * 100))}%"></i></span></div>
+        <div class="care-main"><strong>💧 Água</strong><small>${formatLiters(waterMl)} de ${formatLiters(goalMl)}${waterMl >= goalMl ? " • meta batida! 🎉" : ""}</small>
+          <span class="bar care-bar"><i style="width:${Math.min(100, Math.round(waterMl / goalMl * 100))}%"></i></span></div>
         <div class="care-actions">
-          <button class="small-button care-step" data-action="water-change" data-delta="-1" aria-label="Tirar um copo de água">−</button>
-          <button class="small-button care-step" data-action="water-change" data-delta="1" aria-label="Adicionar um copo de água">+</button>
-          <label class="water-goal">meta<input id="water-goal" type="number" min="1" max="20" value="${goal}" aria-label="Meta diária de copos de água"></label>
+          <button class="small-button care-step water-step" data-action="water-change" data-delta="-250" aria-label="Tirar 250 ml de água">−250</button>
+          <button class="small-button care-step water-step" data-action="water-change" data-delta="250" aria-label="Adicionar 250 ml de água">+250 ml</button>
+          <button class="small-button care-step water-step" data-action="water-change" data-delta="500" aria-label="Adicionar 500 ml de água">+500 ml</button>
+          <label class="water-goal">meta (L)<input id="water-goal" type="number" min="0.25" max="5" step="0.25" inputmode="decimal" value="${waterGoalLiters()}" aria-label="Meta diária de água em litros"></label>
         </div>
       </div>
       <div class="care-row">
@@ -934,7 +954,7 @@ function heatLevel(iso) {
   if (iso > todayISO()) return 0;
   const percent = missionInfo(iso).percent;
   const day = peekDay(iso);
-  const active = day.meals?.length || Object.keys(day.checkin || {}).length || day.care.water || day.care.stretch || day.care.persuasion;
+  const active = day.meals?.length || Object.keys(day.checkin || {}).length || waterMlOf(day.care) || day.care.stretch || day.care.persuasion;
   if (percent >= 100) return 4;
   if (percent >= 60) return 3;
   if (percent > 0) return 2;
@@ -1025,7 +1045,7 @@ function weightChart() {
 function periodStats(mode, month) {
   const inPeriod = iso => mode === "ano" ? (iso >= state.settings.startDate && iso <= END_DATE) : iso.startsWith(month);
   const result = { academia: 0, casa: 0, corrida: 0, leitura: 0, activeDays: 0, meals: 0, kcalDays: 0, kcalTotal: 0, bestWeek: 0, minBlocks: 0,
-    waterGoalDays: 0, stretchDays: 0, persuasionDays: 0, proteinMeals: 0, sleepDays: 0, sleepMinutesTotal: 0, weeklyReviews: 0 };
+    waterGoalDays: 0, waterMlTotal: 0, stretchDays: 0, persuasionDays: 0, proteinMeals: 0, sleepDays: 0, sleepMinutesTotal: 0, weeklyReviews: 0 };
   const weekTotals = {};
   for (const [iso, d] of Object.entries(state.days)) {
     if (!inPeriod(iso) || isPrepPhase(iso)) continue;
@@ -1038,8 +1058,9 @@ function periodStats(mode, month) {
       }
     }
     if (d.meals?.length) { result.meals += d.meals.length; result.kcalDays++; result.kcalTotal += mealsTotal(iso); active = true; }
-    const care = { ...defaultCare(), ...(d.care || {}) };
-    if (care.water >= waterGoal()) result.waterGoalDays++;
+    const care = normalizeCare(d.care || {});
+    result.waterMlTotal += care.waterMl;
+    if (care.waterMl >= waterGoalMl()) result.waterGoalDays++;
     if (care.stretch) { result.stretchDays++; active = true; }
     if (care.persuasion) { result.persuasionDays++; active = true; }
     result.proteinMeals += (d.meals || []).filter(meal => meal.protein).length;
@@ -1110,6 +1131,7 @@ function renderEvolution() {
         <div class="stat"><strong>${stats.avgKcal ? "~" + stats.avgKcal : "—"}</strong><span>kcal/dia média</span></div>
         <div class="stat"><strong>${stats.minBlocks}</strong><span>dias difíceis vencidos</span></div>
         <div class="stat"><strong>${stats.waterGoalDays}</strong><span>dias de água na meta</span></div>
+        <div class="stat"><strong>${formatLiters(stats.waterMlTotal || 0)}</strong><span>de água no período</span></div>
         <div class="stat"><strong>${stats.stretchDays}</strong><span>alongamentos</span></div>
         <div class="stat"><strong>${stats.weeklyReviews}</strong><span>revisões semanais</span></div>
       </div>
@@ -1249,15 +1271,18 @@ function bindToday() {
   $("[data-action='go-today']")?.addEventListener("click", () => { selectedDate = todayISO(); render(); });
   $$("[data-action='water-change']").forEach(button => button.addEventListener("click", () => {
     const care = dayState(selectedDate).care;
-    const before = Number(care.water) || 0;
-    care.water = Math.max(0, Math.min(30, before + Number(button.dataset.delta)));
+    const before = waterMlOf(care);
+    care.waterMl = Math.max(0, Math.min(10000, before + Number(button.dataset.delta)));
+    care.water = care.waterMl / 250;
     saveState();
-    if (before < waterGoal() && care.water >= waterGoal()) { celebrate(false); toast("Meta de água batida! 💧 +10 XP de missão"); }
+    if (before < waterGoalMl() && care.waterMl >= waterGoalMl()) { celebrate(false); toast("Meta de água batida! 💧 +10 XP de missão"); }
     renderToday();
   }));
   $("#water-goal")?.addEventListener("change", event => {
-    state.settings.waterGoal = Math.max(1, Math.min(20, Number(event.target.value) || 8));
-    saveState(); toast(`Meta de água: ${state.settings.waterGoal} copos por dia. 💧`); renderToday();
+    const liters = Math.max(0.25, Math.min(5, Number(String(event.target.value).replace(",", ".")) || 2));
+    state.settings.waterGoalLiters = Math.round(liters * 4) / 4;
+    state.settings.waterGoal = Math.round(state.settings.waterGoalLiters / 0.25);
+    saveState(); toast(`Meta de água: ${formatLiters(waterGoalMl())} por dia. 💧`); renderToday();
   });
   $$("[data-sleep]").forEach(input => input.addEventListener("change", () => {
     dayState(selectedDate).care[input.dataset.sleep] = input.value;
@@ -1508,7 +1533,7 @@ $$(".tab").forEach(tab => tab.addEventListener("click", () => { currentTab = tab
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
 
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").then(reg => reg.update()).catch(() => {}));
 }
 (async function init() {
   applyTheme();

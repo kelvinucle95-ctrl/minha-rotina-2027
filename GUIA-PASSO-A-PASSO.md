@@ -391,7 +391,7 @@ Pronto. Agora é só manter a constância — um dia de cada vez, sem culpa. �
 
 ## Depois de instalar: as 4 abas do aplicativo
 
-- **Hoje** — missão do dia com porcentagem, seu nível e XP, rotina passo a passo, o cartão compacto "Cuidados do dia" (água, sono, alongamento e prática de persuasão), alimentação com marcação de proteína e check-in. No domingo aparece também a revisão semanal.
+- **Hoje** — missão do dia com porcentagem, seu nível e XP, rotina passo a passo, o cartão compacto "Cuidados do dia" (água em litros, sono, alongamento e prática de persuasão), alimentação com marcação de proteína e check-in. No domingo aparece também a revisão semanal.
 - **Missões** — missões diárias e semanais que rendem XP, a revisão semanal e seu histórico, o sono recente, o livro que você está lendo (total de páginas e quantas já leu), o mapa da semana, seu progresso e os troféus.
 - **Diário** — um espaço rápido para anotar coisas do dia a dia. Dá para buscar, editar e excluir anotações.
 - **Evolução** — sua ficha de personagem (nome, idade, altura, peso e características), peso e medidas, fotos de progresso, retrospectiva para publicar e o backup.
