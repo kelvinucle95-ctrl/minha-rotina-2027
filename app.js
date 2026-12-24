@@ -386,7 +386,7 @@ function celebrate(big = false) {
   const canvas = $("#confetti");
   const ctx = canvas.getContext("2d");
   canvas.width = innerWidth * devicePixelRatio; canvas.height = innerHeight * devicePixelRatio;
-  const colors = ["#70431f", "#b07d2b", "#96602e", "#e3b45e", "#68713d"];
+  const colors = ["#0a0a0a", "#ffffff", "#8a8a86", "#c9c9c6", "#3d3d3d"];
   const pieces = Array.from({ length: big ? 170 : 85 }, () => ({
     x: Math.random() * canvas.width, y: -30 - Math.random() * canvas.height * .35,
     w: (6 + Math.random() * 8) * devicePixelRatio, h: (9 + Math.random() * 12) * devicePixelRatio,
@@ -979,10 +979,10 @@ function weightChart() {
   const line = points.map(p => `${p.x},${p.y}`).join(" ");
   const area = `${padX},${height - padY} ${line} ${width - padX},${height - padY}`;
   return `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Gráfico de evolução do peso">
-    <defs><linearGradient id="weightGradient" x1="0" x2="1"><stop offset="0" stop-color="#70431f"/><stop offset=".6" stop-color="#96602e"/><stop offset="1" stop-color="#b07d2b"/></linearGradient></defs>
-    <polygon points="${area}" fill="rgba(150,115,45,.18)"></polygon>
+    <defs><linearGradient id="weightGradient" x1="0" x2="1"><stop offset="0" stop-color="#4a4a4a"/><stop offset=".6" stop-color="#686868"/><stop offset="1" stop-color="#828282"/></linearGradient></defs>
+    <polygon points="${area}" fill="rgba(117,117,117,.18)"></polygon>
     <polyline points="${line}" fill="none" stroke="url(#weightGradient)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></polyline>
-    ${points.map(p => `<circle cx="${p.x}" cy="${p.y}" r="6" fill="#fbf4df" stroke="#70431f" stroke-width="4"><title>${formatShort(p.entry.date)} — ${p.entry.kg} kg</title></circle>`).join("")}
+    ${points.map(p => `<circle cx="${p.x}" cy="${p.y}" r="6" fill="#f4f4f4" stroke="#4a4a4a" stroke-width="4"><title>${formatShort(p.entry.date)} — ${p.entry.kg} kg</title></circle>`).join("")}
     <text x="${padX}" y="20" fill="currentColor" font-size="15" font-weight="700">${max.toFixed(1)} kg</text>
     <text x="${padX}" y="${height - 7}" fill="currentColor" font-size="15" font-weight="700">${min.toFixed(1)} kg</text>
   </svg>`;
@@ -1115,17 +1115,17 @@ function drawRetroCard() {
   const ctx = canvas.getContext("2d");
   const stats = periodStats(retroMode, retroMonth);
   const gradient = ctx.createLinearGradient(0, 0, 1080, 1350);
-  gradient.addColorStop(0, "#2d1b0f"); gradient.addColorStop(.55, "#5a351a"); gradient.addColorStop(1, "#8a5c24");
+  gradient.addColorStop(0, "#1e1e1e"); gradient.addColorStop(.55, "#3b3b3b"); gradient.addColorStop(1, "#626262");
   ctx.fillStyle = gradient; ctx.fillRect(0, 0, 1080, 1350);
-  ctx.fillStyle = "rgba(255,248,230,.14)";
+  ctx.fillStyle = "rgba(248,248,248,.14)";
   for (const [x, y, r] of [[920, 120, 210], [80, 1180, 180], [980, 1120, 110]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
-  ctx.fillStyle = "#fff8e6"; ctx.textAlign = "left";
+  ctx.fillStyle = "#f8f8f8"; ctx.textAlign = "left";
   ctx.font = "800 38px -apple-system, Arial"; ctx.fillText("MINHA ROTINA 2027", 80, 105);
   ctx.font = "900 92px -apple-system, Arial";
   const title = retroMode === "ano" ? "Meu ano de" : "Meu mês de";
   ctx.fillText(title, 80, 225); ctx.fillText("constância ✨", 80, 330);
   const period = retroMode === "ano" ? "Retrospectiva anual" : new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" }).format(parseISO(retroMonth + "-01"));
-  ctx.font = "700 42px -apple-system, Arial"; ctx.fillStyle = "rgba(255,248,230,.86)";
+  ctx.font = "700 42px -apple-system, Arial"; ctx.fillStyle = "rgba(248,248,248,.86)";
   ctx.fillText(period.charAt(0).toUpperCase() + period.slice(1), 80, 405);
   const cards = [
     [`${stats.treinos}`, "treinos"], [`${stats.leitura}`, "leituras"],
@@ -1135,14 +1135,14 @@ function drawRetroCard() {
   else cards.push([`${stats.minBlocks}`, "dias difíceis vencidos"]);
   cards.slice(0, 4).forEach(([value, label], i) => {
     const x = 80 + (i % 2) * 470, y = 490 + Math.floor(i / 2) * 245;
-    ctx.fillStyle = "rgba(255,248,230,.17)"; roundRect(ctx, x, y, 430, 205, 38); ctx.fill();
-    ctx.fillStyle = "#fff8e6"; ctx.font = "900 76px -apple-system, Arial"; ctx.fillText(value, x + 38, y + 96);
-    ctx.font = "700 34px -apple-system, Arial"; ctx.fillStyle = "rgba(255,248,230,.85)"; ctx.fillText(label, x + 38, y + 158);
+    ctx.fillStyle = "rgba(248,248,248,.17)"; roundRect(ctx, x, y, 430, 205, 38); ctx.fill();
+    ctx.fillStyle = "#f8f8f8"; ctx.font = "900 76px -apple-system, Arial"; ctx.fillText(value, x + 38, y + 96);
+    ctx.font = "700 34px -apple-system, Arial"; ctx.fillStyle = "rgba(248,248,248,.85)"; ctx.fillText(label, x + 38, y + 158);
   });
   const finish = () => {
-    ctx.fillStyle = "#fff8e6"; ctx.font = "900 48px -apple-system, Arial";
+    ctx.fillStyle = "#f8f8f8"; ctx.font = "900 48px -apple-system, Arial";
     ctx.fillText("Um dia de cada vez. 💜", 80, 1245);
-    ctx.font = "600 31px -apple-system, Arial"; ctx.fillStyle = "rgba(255,248,230,.82)";
+    ctx.font = "600 31px -apple-system, Arial"; ctx.fillStyle = "rgba(248,248,248,.82)";
     ctx.fillText("Progresso acumulado, sem perfeição.", 80, 1300);
   };
   if (includePhotoInCard && photosCache.length) {
