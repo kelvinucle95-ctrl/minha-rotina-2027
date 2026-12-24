@@ -1,5 +1,5 @@
 {
-  "background_color": "#161917",
+  "background_color": "#e8dcc0",
   "description": "Treino, leitura, alimentação e evolução em 2027, com dados somente no aparelho.",
   "display": "standalone",
   "icons": [
@@ -22,5 +22,5 @@
   "scope": "./",
   "short_name": "O Despertar",
   "start_url": "./",
-  "theme_color": "#22271f"
+  "theme_color": "#70431f"
 }
