@@ -26,6 +26,7 @@ As abas são **Hoje**, **Missões** (missões, livro, mapa da semana, progresso 
 - Os **registros** (peso, fotos, refeições, check-ins e anotações) ficam salvos **somente no aparelho** onde o aplicativo é usado.
 - Não existe servidor, conta, rastreamento ou envio de dados.
 - Use **Evolução → Exportar backup** de vez em quando e guarde o arquivo em local seguro.
+- **Não apague o ícone da tela inicial sem exportar um backup antes** — o iPhone pode apagar os dados junto. Abra sempre pelo ícone: o link no Safari guarda dados separados.
 
 ## Publicar no GitHub Pages (resumo)
 
@@ -50,6 +51,11 @@ As abas são **Hoje**, **Missões** (missões, livro, mapa da semana, progresso 
 Atualizar o código **não apaga** os registros salvos no iPhone.
 
 ## Backup e troca de aparelho
+
+> ⚠️ **Importante:** não apague o ícone da tela inicial sem exportar um backup
+> antes — o iPhone pode apagar os dados junto com o ícone. E abra o aplicativo
+> sempre pelo ícone: o link aberto no Safari guarda os dados em outro lugar,
+> separados dos dados do ícone.
 
 1. No aparelho antigo: **Evolução → Exportar backup**.
 2. Guarde o arquivo JSON em local seguro (ele contém registros e fotos).

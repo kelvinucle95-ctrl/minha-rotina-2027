@@ -251,6 +251,11 @@ de aplicativos.
 Seus registros vivem **somente no iPhone**. Se você trocar de aparelho ou
 apagar o aplicativo, eles somem — a menos que você faça backup. É rápido:
 
+> ⚠️ **Importante:** não apague o ícone da tela inicial sem exportar um backup
+> antes — o iPhone pode apagar os dados junto com o ícone. E abra o aplicativo
+> sempre pelo ícone: o link aberto no Safari guarda os dados em outro lugar,
+> separados dos dados do ícone.
+
 1. Abra o aplicativo e toque na aba **Evolução** (parte de baixo da tela).
 2. Role até o cartão **Backup e ajustes**.
 3. Toque em **Exportar backup**.
@@ -354,10 +359,12 @@ O iPhone guarda uma cópia para funcionar offline; às vezes ele demora a trocar
 
 ### Apaguei o ícone sem querer. Perdi meus registros?
 
-Calma: apagar o **ícone** da tela inicial normalmente **não apaga** os registros,
-porque eles ficam guardados no Safari do aparelho. Reinstale o ícone seguindo a
-Parte 5 e confira. Se os registros não estiverem lá, restaure pelo backup
-(Parte 6). É por isso que o backup mensal é importante.
+Cuidado: apagar o **ícone** da tela inicial **pode apagar os registros junto**,
+porque o iPhone guarda os dados ligados àquele ícone. Por isso, **nunca apague
+o ícone sem exportar um backup antes** (Parte 6). Se já apagou, reinstale o
+ícone seguindo a Parte 5 e confira; se os registros não estiverem lá, restaure
+pelo backup. E abra sempre pelo ícone: o link aberto no Safari guarda os dados
+em outro lugar, separados dos dados do ícone.
 
 ### Troquei de iPhone. E agora?
 

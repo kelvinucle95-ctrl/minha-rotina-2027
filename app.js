@@ -68,7 +68,7 @@ function defaultState() {
   return {
     version: 1,
     theme: "auto",
-    settings: { startDate: START_DATE, why: "", calorieReference: 2200, waterGoalLiters: 2, gymEnrolled: false, gymEnrolledAt: "", eveningPrepItems: [...EVENING_PREP_DEFAULTS] },
+    settings: { startDate: START_DATE, why: "", calorieReference: 2200, waterGoalLiters: 2, gymEnrolled: false, gymEnrolledAt: "", lastBackupAt: "", backupReminderSnoozedUntil: "", eveningPrepItems: [...EVENING_PREP_DEFAULTS] },
     prepDone: {},
     days: {},
     weights: [],
@@ -103,6 +103,9 @@ function normalizeSettings(settings = {}) {
   merged.waterGoal = Math.round(merged.waterGoalLiters / 0.25); // compatibilidade com backups antigos
   merged.gymEnrolled = !!merged.gymEnrolled;
   merged.gymEnrolledAt = merged.gymEnrolledAt || "";
+  const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value || "") ? value : "";
+  merged.lastBackupAt = validDate(merged.lastBackupAt);
+  merged.backupReminderSnoozedUntil = validDate(merged.backupReminderSnoozedUntil);
   return merged;
 }
 function loadState() {
@@ -128,6 +131,31 @@ function toISO(date) { return `${date.getFullYear()}-${pad(date.getMonth() + 1)}
 function parseISO(iso) { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); }
 function todayISO() { return toISO(new Date()); }
 function addDays(iso, amount) { const d = parseISO(iso); d.setDate(d.getDate() + amount); return toISO(d); }
+function daysBetween(fromISO, toISODate) {
+  return Math.round((parseISO(toISODate) - parseISO(fromISO)) / 86400000);
+}
+function backupReminderDue(today = todayISO()) {
+  const { lastBackupAt, backupReminderSnoozedUntil } = state.settings;
+  if (backupReminderSnoozedUntil && backupReminderSnoozedUntil > today) return false;
+  if (!lastBackupAt) return true;
+  return daysBetween(lastBackupAt, today) > 14;
+}
+function backupReminderCard() {
+  if (!backupReminderDue()) return "";
+  const last = state.settings.lastBackupAt;
+  const text = last
+    ? `Seu último backup foi em ${formatShort(last)}. Que tal guardar uma cópia nova dos seus registros e fotos?`
+    : "Você ainda não exportou um backup. Guarde uma cópia dos seus registros e fotos em local seguro — leva poucos segundos.";
+  return `<section class="card backup-reminder" aria-label="Lembrete de backup">
+      <p class="eyebrow">PROTEJA SUA JORNADA 🔒</p>
+      <h2>Hora do backup</h2>
+      <p class="muted">${text}</p>
+      <div class="actions">
+        <button class="primary-button" data-action="export-backup">Exportar backup</button>
+        <button class="secondary-button" data-action="dismiss-backup-reminder">Lembrar depois</button>
+      </div>
+    </section>`;
+}
 function formatDate(iso, options = { weekday: "long", day: "numeric", month: "long" }) {
   return new Intl.DateTimeFormat("pt-BR", options).format(parseISO(iso));
 }
@@ -1091,6 +1119,7 @@ function renderEvolution() {
   const before = photosCache.find(p => p.id === compareBeforeId) || photosCache[0];
   const after = photosCache.find(p => p.id === compareAfterId) || photosCache[photosCache.length - 1];
   app.innerHTML = `
+    ${backupReminderCard()}
     ${profileCard()}
     <section class="card"><p class="eyebrow">EVOLUÇÃO</p><h2>Peso e medidas ⚖️</h2>
       <p class="muted">A balança oscila. Olhe a tendência de semanas, a cintura e como as roupas vestem.</p>
@@ -1468,7 +1497,11 @@ function bindEvolution() {
     state.settings.startDate = $("#start-date").value || START_DATE;
     saveState(); toast("Ajustes salvos."); renderEvolution();
   });
-  $("[data-action='export-backup']")?.addEventListener("click", exportBackup);
+  $$("[data-action='export-backup']").forEach(button => button.addEventListener("click", exportBackup));
+  $("[data-action='dismiss-backup-reminder']")?.addEventListener("click", () => {
+    state.settings.backupReminderSnoozedUntil = addDays(todayISO(), 7);
+    saveState(); toast("Tudo bem — lembro de novo em uma semana. 🙂"); renderEvolution();
+  });
   $("#import-backup")?.addEventListener("change", importBackup);
   $("[data-action='delete-all']")?.addEventListener("click", async () => {
     if (!confirm("Apagar TODOS os registros e fotos deste aparelho? Isso não tem volta.")) return;
@@ -1497,6 +1530,9 @@ async function shareCard() {
   } else downloadCard();
 }
 function exportBackup() {
+  state.settings.lastBackupAt = todayISO();
+  state.settings.backupReminderSnoozedUntil = "";
+  saveState();
   const backup = { app: "minha-rotina-2027", exportedAt: new Date().toISOString(), state, photos: photosCache };
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
@@ -1504,6 +1540,7 @@ function exportBackup() {
   link.href = url; link.download = `minha-rotina-2027-backup-${todayISO()}.json`;
   link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   toast("Backup exportado. Guarde em local seguro. 🔒");
+  if (currentTab === "evolucao") renderEvolution();
 }
 async function importBackup(event) {
   const file = event.target.files[0];
@@ -1542,6 +1579,8 @@ if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").then(reg => reg.update()).catch(() => {}));
 }
 (async function init() {
+  // Pede ao navegador para proteger os dados contra limpeza automática (silencioso).
+  try { navigator.storage?.persist?.().catch(() => {}); } catch { /* sem suporte, segue o jogo */ }
   applyTheme();
   await loadPhotos();
   render();
