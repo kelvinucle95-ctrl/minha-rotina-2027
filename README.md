@@ -1,9 +1,9 @@
 # O Despertar — aplicativo instalável (PWA)
 
-Aplicativo pessoal para acompanhar, durante 2027:
+Aplicativo pessoal para acompanhar a rotina a partir de **segunda-feira, 28 de dezembro de 2026**, e durante 2027:
 
 - missão do dia com porcentagem e o que falta;
-- academia, corrida, leitura, trabalho, descanso e sono;
+- treino em casa seg/qua/sex até a matrícula na academia (depois, a missão vira academia ao marcar "Já me matriculei na academia"), corrida, leitura, trabalho, descanso e sono;
 - modo dia difícil, com versão mínima que conta como vitória;
 - check-in de energia, humor e sono;
 - alimentação com estimativa aproximada de calorias e marcação simples de proteína;

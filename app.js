@@ -2,16 +2,17 @@
 
 /* O Despertar — PWA local, sem servidor e sem coleta de dados. */
 const STORAGE_KEY = "minha-rotina-2027-v1";
-const START_DATE = "2027-01-11";
+const START_DATE = "2026-12-28";
+const LEGACY_START_DATE = "2027-01-11";
 const END_DATE = "2027-12-31";
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const app = $("#app");
 
 const PREP_DEFAULTS = [
-  { id: "academia", label: "Confirmar a academia e o plano" },
+  { id: "academia", label: "Escolher a academia e o plano (a matrícula pode vir depois — o treino em casa já vale)" },
   { id: "roupa", label: "Separar roupa e tênis de treino" },
-  { id: "mochila", label: "Preparar mochila, garrafa e toalha" },
+  { id: "mochila", label: "Preparar garrafa, toalha e um cantinho para treinar em casa" },
   { id: "livro", label: "Escolher o primeiro livro de persuasão/comunicação" },
   { id: "porque", label: "Escrever meu porquê no aplicativo" },
   { id: "foto", label: "Registrar peso e foto inicial (quando estiver pronto)" }
@@ -54,11 +55,20 @@ const PERSUASION_PRACTICES = [
   "Sorria e cumprimente alguém pelo nome."
 ];
 
+const HOME_WORKOUT = [
+  "Aquecimento: 2 min de marcha no lugar e mobilidade leve",
+  "Agachamento: 2 séries de 8–12 repetições",
+  "Flexão na parede ou de joelhos: 2 séries de 6–10",
+  "Ponte de glúteo: 2 séries de 10–12",
+  "Remada com mochila: 2 séries de 8–10 de cada lado",
+  "Prancha curta: 2 vezes de 15–25 segundos",
+  "Volta à calma: respirar e alongar leve por 2 min"
+];
 function defaultState() {
   return {
     version: 1,
     theme: "auto",
-    settings: { startDate: START_DATE, why: "", calorieReference: 2200, waterGoal: 8, eveningPrepItems: [...EVENING_PREP_DEFAULTS] },
+    settings: { startDate: START_DATE, why: "", calorieReference: 2200, waterGoal: 8, gymEnrolled: false, gymEnrolledAt: "", eveningPrepItems: [...EVENING_PREP_DEFAULTS] },
     prepDone: {},
     days: {},
     weights: [],
@@ -82,13 +92,20 @@ let compareAfterId = "";
 let diarySearch = "";
 let editingDiaryId = "";
 
+function normalizeSettings(settings = {}) {
+  const merged = { ...defaultState().settings, ...settings };
+  if (merged.startDate === LEGACY_START_DATE) merged.startDate = START_DATE;
+  merged.gymEnrolled = !!merged.gymEnrolled;
+  merged.gymEnrolledAt = merged.gymEnrolledAt || "";
+  return merged;
+}
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
     const base = defaultState();
-    return { ...base, ...parsed, settings: { ...base.settings, ...(parsed.settings || {}) },
+    return { ...base, ...parsed, settings: normalizeSettings(parsed.settings || {}),
       profile: { ...base.profile, ...(parsed.profile || {}) },
       book: { ...base.book, ...(parsed.book || {}), history: parsed.book?.history || [] },
       diary: Array.isArray(parsed.diary) ? parsed.diary : [],
@@ -143,19 +160,23 @@ function persuasionPractice(iso) {
 function proteinCount(iso) { return (peekDay(iso).meals || []).filter(meal => meal.protein).length; }
 
 function block(id, time, title, description, icon, type, options = {}) {
-  return { id, time, title, description, icon, type, mission: options.mission !== false, optional: !!options.optional, min: options.min || "" };
+  return { id, time, title, description, icon, type, mission: options.mission !== false, optional: !!options.optional, min: options.min || "", exercises: options.exercises || null, gymLocked: !!options.gymLocked };
 }
 function routineFor(iso) {
   const weekday = parseISO(iso).getDay(); // 0 domingo ... 6 sábado
   const workPresencial = block("trabalho", "08:30–17:54", "Trabalho presencial", "Foco no trabalho. O treino vem depois, sem pressa.", "💼", "trabalho", { mission: false });
   const workHome = block("trabalho", "08:30–17:54", "Trabalho em casa", "Home office no horário normal.", "🏠", "trabalho", { mission: false });
+  const enrolled = isGymEnrolledFor(iso);
+  const strengthBlock = (time, gymDescription) => enrolled
+    ? block("academia", time, "Academia — corpo todo", gymDescription, "🏋️", "academia", { min: "Caminhar 10 minutos ou fazer 1 série leve de cada exercício." })
+    : block("academia", time, "Treino em casa — corpo todo", "Peso do corpo, leve e sem pressa. Descanse 40–60 segundos entre as séries e pare se sentir dor aguda, tontura ou falta de ar forte.", "🏠", "casa", { min: "Fazer 1 série leve de agachamento, flexão na parede e ponte de glúteo — ou caminhar 10 minutos.", exercises: HOME_WORKOUT, gymLocked: true });
   const sleep = block("dormir", "22:30", "Dormir", "Desligar as telas e descansar. Sono também é treino.", "🌙", "sono", { min: "Deitar 15 minutos mais cedo que o habitual." });
   const gymEvening = [
     block("acordar", "06:25", "Acordar", "Levantar, luz no rosto e começar o dia.", "☀️", "acordar", { min: "Levantar e beber um copo de água." }),
     block("sair", "07:15", "Sair de casa", "Deslocamento para o trabalho.", "🚌", "deslocamento", { mission: false }),
     workPresencial,
     block("chegar", "18:45", "Chegar, lanchar e trocar de roupa", "Passar em casa primeiro, como você prefere.", "🥪", "rotina", { mission: false }),
-    block("academia", "19:20–20:05", "Academia — corpo todo", "Movimentos básicos, carga leve a moderada e orientação do instrutor.", "🏋️", "academia", { min: "Caminhar 10 minutos ou fazer 1 série leve de cada exercício." }),
+    strengthBlock("19:20–20:05", "Movimentos básicos, carga leve a moderada e orientação do instrutor."),
     sleep
   ];
   const schedules = {
@@ -178,8 +199,8 @@ function routineFor(iso) {
       sleep
     ],
     3: [
-      block("acordar", "06:25", "Acordar", "Mochila pronta da véspera facilita tudo.", "☀️", "acordar", { min: "Levantar e beber um copo de água." }),
-      block("academia", "06:50–07:30", "Academia — corpo todo", "Treino da manhã, depois banho e café antes do trabalho.", "🏋️", "academia", { min: "Caminhar 10 minutos ou fazer 1 série leve." }),
+      block("acordar", "06:25", "Acordar", "Roupa de treino separada da véspera facilita tudo.", "☀️", "acordar", { min: "Levantar e beber um copo de água." }),
+      strengthBlock("06:50–07:30", "Treino da manhã, depois banho e café antes do trabalho."),
       workHome,
       block("descanso", "Noite", "Noite livre", "Descansar também faz parte do plano.", "🌿", "descanso", { mission: false }),
       sleep
@@ -203,6 +224,10 @@ function routineFor(iso) {
   return schedules[weekday];
 }
 function isPrepPhase(iso) { return iso < state.settings.startDate; }
+function isGymEnrolledFor(iso) {
+  if (!state.settings.gymEnrolled) return false;
+  return !state.settings.gymEnrolledAt || iso >= state.settings.gymEnrolledAt;
+}
 function missionInfo(iso) {
   if (isPrepPhase(iso)) {
     const total = PREP_DEFAULTS.length;
@@ -216,7 +241,7 @@ function missionInfo(iso) {
 }
 
 function allStats() {
-  const stats = { academia: 0, corrida: 0, leitura: 0, blocks: 0, minBlocks: 0, checkins: 0, meals: 0, activeDays: 0, xp: 0,
+  const stats = { academia: 0, casa: 0, corrida: 0, leitura: 0, blocks: 0, minBlocks: 0, checkins: 0, meals: 0, activeDays: 0, xp: 0,
     waterGoalDays: 0, sleepDays: 0, sleepMinutesTotal: 0, stretchDays: 0, persuasionDays: 0, proteinMeals: 0 };
   for (const [iso, d] of Object.entries(state.days)) {
     let active = false;
@@ -258,7 +283,7 @@ function allStats() {
   stats.booksDone = state.book.history.length;
   stats.xp += Math.floor(stats.bookPages / 10) * 2 + stats.booksDone * 40;
   if (state.profile.name && state.profile.age && state.profile.heightCm) stats.xp += 15;
-  stats.treinos = stats.academia + stats.corrida;
+  stats.treinos = stats.academia + stats.casa + stats.corrida;
   return stats;
 }
 function levelInfo(xp) {
@@ -424,7 +449,7 @@ function questList() {
   const todayBlocks = isPrepPhase(today)
     ? PREP_DEFAULTS.filter(i => state.prepDone[i.id]).length
     : routineFor(today).filter(b => peekDay(today).done[b.id]).length;
-  const weekTreinos = countInRange(monday, sunday, iso => !isPrepPhase(iso) && routineFor(iso).some(b => ["academia","corrida"].includes(b.type) && peekDay(iso).done[b.id]));
+  const weekTreinos = countInRange(monday, sunday, iso => !isPrepPhase(iso) && routineFor(iso).some(b => ["academia","casa","corrida"].includes(b.type) && peekDay(iso).done[b.id]));
   const weekLeituras = countInRange(monday, sunday, iso => !isPrepPhase(iso) && routineFor(iso).some(b => b.type === "leitura" && peekDay(iso).done[b.id]));
   const weekActive = countInRange(monday, sunday, iso => {
     const d = peekDay(iso);
@@ -666,6 +691,10 @@ function detailFields(blockItem, detail = {}) {
     <label class="field">Exercício<input name="exercicio" value="${escapeHTML(detail.exercicio || "")}" placeholder="Ex.: leg press"></label>
     <label class="field">Carga / séries<input name="carga" value="${escapeHTML(detail.carga || "")}" placeholder="Ex.: 40 kg, 3×10"></label>
     <label class="field full">Como foi?<input name="nota" value="${escapeHTML(detail.nota || "")}" placeholder="Esforço, dor, sensação..."></label></div>`;
+  if (blockItem.type === "casa") return `<div class="form-grid">
+    <label class="field">Exercícios feitos<input name="exercicio" value="${escapeHTML(detail.exercicio || "")}" placeholder="Ex.: agachamento, flexão na parede"></label>
+    <label class="field">Séries / repetições<input name="carga" value="${escapeHTML(detail.carga || "")}" placeholder="Ex.: 2 séries leves"></label>
+    <label class="field full">Como foi?<input name="nota" value="${escapeHTML(detail.nota || "")}" placeholder="Esforço, dor, sensação..."></label></div>`;
   if (blockItem.type === "corrida") return `<div class="form-grid">
     <label class="field">Distância (km)<input name="distancia" inputmode="decimal" value="${escapeHTML(detail.distancia || "")}" placeholder="Ex.: 2,5"></label>
     <label class="field">Tempo<input name="tempo" value="${escapeHTML(detail.tempo || "")}" placeholder="Ex.: 28 min"></label>
@@ -680,12 +709,16 @@ function blockCard(iso, blockItem) {
   const d = peekDay(iso);
   const status = d.done[blockItem.id];
   const detail = d.details[blockItem.id] || {};
-  const hasDetail = ["academia", "corrida", "leitura"].includes(blockItem.type);
+  const hasDetail = ["academia", "casa", "corrida", "leitura"].includes(blockItem.type);
   return `<article class="block ${status || ""}">
     <div class="block-icon" aria-hidden="true">${blockItem.icon}</div>
     <div>
       <div class="block-head"><h3>${escapeHTML(blockItem.title)}</h3><span class="block-time">${escapeHTML(blockItem.time)}</span></div>
       <p>${escapeHTML(hardMode && blockItem.min && !status ? "Versão mínima: " + blockItem.min : blockItem.description)}</p>
+      ${blockItem.exercises && !(hardMode && !status) ? `<ul class="exercise-list">${blockItem.exercises.map(item => `<li>${escapeHTML(item)}</li>`).join("")}</ul>` : ""}
+      ${blockItem.gymLocked ? `<div class="gym-locked"><strong>🔒 Próximo capítulo: academia</strong>
+        <span>Enquanto a matrícula não vem, o treino em casa vale o mesmo XP. Sem cobrança — quando se matricular, marque aqui e a missão vira academia.</span>
+        <button class="secondary-button" data-action="toggle-gym-enrolled">Já me matriculei na academia ✓</button></div>` : ""}
       <div class="actions">
         ${blockItem.optional ? `<span class="pill">Opcional</span>` : ""}
         ${!blockItem.mission ? `<span class="pill">Contexto do dia</span>` : ""}
@@ -828,9 +861,10 @@ function whyCard() {
 function eveningPrepCard(iso) {
   const tomorrow = routineFor(addDays(iso, 1));
   const hasGymTomorrow = !isPrepPhase(addDays(iso, 1)) && tomorrow.some(b => b.type === "academia");
+  const hasHomeTomorrow = !isPrepPhase(addDays(iso, 1)) && tomorrow.some(b => b.type === "casa");
   const doneMap = peekDay(iso).eveningPrep || {};
-  return `<section class="card"><p class="eyebrow">PREPARAÇÃO DA VÉSPERA</p><h2>${hasGymTomorrow ? "Amanhã tem academia 🎒" : "Deixe amanhã mais fácil"}</h2>
-    <p class="muted">${hasGymTomorrow ? "Separe agora e acorde sem pensar." : "Use quando quiser preparar roupa, mochila ou o livro."}</p>
+  return `<section class="card"><p class="eyebrow">PREPARAÇÃO DA VÉSPERA</p><h2>${hasGymTomorrow ? "Amanhã tem academia 🎒" : hasHomeTomorrow ? "Amanhã tem treino em casa 🏠" : "Deixe amanhã mais fácil"}</h2>
+    <p class="muted">${hasGymTomorrow || hasHomeTomorrow ? "Separe agora e acorde sem pensar." : "Use quando quiser preparar roupa, mochila ou o livro."}</p>
     <div class="check-list">${state.settings.eveningPrepItems.map((item, index) => `<label class="check-item ${doneMap[index] ? "done" : ""}">
       <input type="checkbox" data-evening-prep="${index}" ${doneMap[index] ? "checked" : ""}><span>${escapeHTML(item)}</span></label>`).join("")}</div>
     <form id="prep-item-form" class="actions" style="margin-top:12px"><input name="item" placeholder="Adicionar item..." style="flex:1;min-width:180px"><button class="secondary-button">Adicionar</button></form>
@@ -881,12 +915,12 @@ function renderWeek() {
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const names = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
   app.innerHTML = `<section class="card"><p class="eyebrow">VISÃO DA SEMANA</p><h2>Semana de ${formatShort(monday)}</h2>
-    <p class="muted">Toque em um dia para abrir a missão dele. Academia seg/qua/sex, corrida ter/sáb e leitura ao longo da semana.</p>
+    <p class="muted">Toque em um dia para abrir a missão dele. Treino seg/qua/sex (em casa até a matrícula, depois academia), corrida ter/sáb e leitura ao longo da semana.</p>
     <div class="actions"><button class="small-button" data-action="change-week" data-days="-7">‹ Semana anterior</button>
     <button class="small-button" data-action="change-week" data-days="7">Próxima semana ›</button></div></section>
     <section class="week-grid">${days.map((iso, i) => {
       const info = missionInfo(iso);
-      const highlights = isPrepPhase(iso) ? "Preparação" : routineFor(iso).filter(b => ["academia", "corrida", "leitura"].includes(b.type)).map(b => `${b.icon} ${b.title.split("—")[0].trim()}`).join(" • ");
+      const highlights = isPrepPhase(iso) ? "Preparação" : routineFor(iso).filter(b => ["academia", "casa", "corrida", "leitura"].includes(b.type)).map(b => `${b.icon} ${b.title.split("—")[0].trim()}`).join(" • ");
       return `<button class="week-day ${iso === todayISO() ? "today" : ""}" data-action="open-day" data-date="${iso}">
         <span class="day-badge">${names[i]}<strong>${parseISO(iso).getDate()}</strong></span>
         <span><strong style="text-transform:capitalize">${formatDate(iso, { weekday: "long" })}</strong><br><small class="muted">${escapeHTML(highlights)}</small>
@@ -939,7 +973,7 @@ function renderProgress() {
     ${reviewHistoryCard()}
     ${bookCard()}
     <section class="card"><p class="eyebrow">MAPA DA SEMANA</p><h2>Sua semana em um olhar 🗺️</h2>
-      <p class="muted">Academia seg/qua/sex, corrida ter/sáb e leitura ao longo da semana.</p>
+      <p class="muted">Treino seg/qua/sex (em casa até a matrícula, depois academia), corrida ter/sáb e leitura ao longo da semana.</p>
       <button class="primary-button" data-action="go-week">Abrir a semana</button></section>
     <section class="card"><p class="eyebrow">SEU PROGRESSO</p><h2>Constância que se acumula 📈</h2>
       <p class="muted">Um dia ruim não apaga nada daqui. Tudo que você já fez continua contando.</p>
@@ -947,6 +981,7 @@ function renderProgress() {
         <div class="stat"><strong>${stats.treinos}</strong><span>treinos</span></div>
         <div class="stat"><strong>${stats.leitura}</strong><span>leituras</span></div>
         <div class="stat"><strong>${stats.activeDays}</strong><span>dias ativos</span></div>
+        <div class="stat"><strong>${stats.casa}</strong><span>treinos em casa</span></div>
         <div class="stat"><strong>${stats.academia}</strong><span>academia</span></div>
         <div class="stat"><strong>${stats.corrida}</strong><span>corridas</span></div>
         <div class="stat"><strong>${stats.minBlocks}</strong><span>versões mínimas</span></div>
@@ -988,8 +1023,8 @@ function weightChart() {
   </svg>`;
 }
 function periodStats(mode, month) {
-  const inPeriod = iso => mode === "ano" ? iso.startsWith("2027-") : iso.startsWith(month);
-  const result = { academia: 0, corrida: 0, leitura: 0, activeDays: 0, meals: 0, kcalDays: 0, kcalTotal: 0, bestWeek: 0, minBlocks: 0,
+  const inPeriod = iso => mode === "ano" ? (iso >= state.settings.startDate && iso <= END_DATE) : iso.startsWith(month);
+  const result = { academia: 0, casa: 0, corrida: 0, leitura: 0, activeDays: 0, meals: 0, kcalDays: 0, kcalTotal: 0, bestWeek: 0, minBlocks: 0,
     waterGoalDays: 0, stretchDays: 0, persuasionDays: 0, proteinMeals: 0, sleepDays: 0, sleepMinutesTotal: 0, weeklyReviews: 0 };
   const weekTotals = {};
   for (const [iso, d] of Object.entries(state.days)) {
@@ -1015,7 +1050,7 @@ function periodStats(mode, month) {
     weekTotals[monday] = (weekTotals[monday] || 0) + missionInfo(iso).percent;
   }
   result.bestWeek = Object.values(weekTotals).length ? Math.min(100, Math.round(Math.max(...Object.values(weekTotals)) / 7)) : 0;
-  result.treinos = result.academia + result.corrida;
+  result.treinos = result.academia + result.casa + result.corrida;
   result.avgKcal = result.kcalDays ? Math.round(result.kcalTotal / result.kcalDays) : 0;
   result.avgSleepMinutes = result.sleepDays ? Math.round(result.sleepMinutesTotal / result.sleepDays) : 0;
   result.weeklyReviews = (state.weeklyReviews || []).filter(r => inPeriod(r.date)).length;
@@ -1094,6 +1129,7 @@ function renderEvolution() {
         <label class="field">Referência diária de calorias<input id="calorie-reference" type="number" min="800" max="6000" value="${state.settings.calorieReference}"></label>
         <label class="field">Início da rotina<input id="start-date" type="date" value="${state.settings.startDate}"></label>
       </div>
+      <label class="check-item" style="margin-top:12px"><input type="checkbox" data-action="gym-enrolled-toggle" ${state.settings.gymEnrolled ? "checked" : ""}><span>Já me matriculei na academia${state.settings.gymEnrolled && state.settings.gymEnrolledAt ? ` (desde ${formatShort(state.settings.gymEnrolledAt)})` : " — até lá, seg/qua/sex é treino em casa"}</span></label>
       <div class="actions" style="margin-top:14px">
         <button class="secondary-button" data-action="save-settings">Salvar ajustes</button>
         <button class="primary-button" data-action="export-backup">Exportar backup</button>
@@ -1181,8 +1217,19 @@ function bindWeeklyReview() {
     render();
   });
 }
+function setGymEnrolled(enrolled) {
+  state.settings.gymEnrolled = enrolled;
+  state.settings.gymEnrolledAt = enrolled ? (state.settings.gymEnrolledAt || todayISO()) : "";
+  if (enrolled) state.prepDone.academia = true;
+  saveState();
+  if (enrolled) { celebrate(true); toast("Academia desbloqueada! 🏋️ A missão de seg/qua/sex agora é na academia."); }
+  else toast("Tudo bem: seg/qua/sex volta a ser treino em casa, valendo o mesmo XP. 🏠");
+  render();
+}
 function bindCommon() {
   bindWeeklyReview();
+  $$("[data-action='toggle-gym-enrolled']").forEach(b => b.addEventListener("click", () => setGymEnrolled(true)));
+  $$("[data-action='gym-enrolled-toggle']").forEach(input => input.addEventListener("change", () => setGymEnrolled(input.checked)));
   $$("[data-action='go-week']").forEach(b => b.addEventListener("click", () => { currentTab = "semana"; render(); }));
   $$("[data-action='go-missions']").forEach(b => b.addEventListener("click", () => { currentTab = "missoes"; render(); }));
   $$("[data-action='go-evolution']").forEach(b => b.addEventListener("click", () => { currentTab = "evolucao"; render(); }));
@@ -1434,7 +1481,7 @@ async function importBackup(event) {
     const backup = JSON.parse(await file.text());
     if (backup.app !== "minha-rotina-2027" || !backup.state) throw new Error("formato");
     if (!confirm("Importar este backup e substituir os dados atuais do aparelho?")) return;
-    state = { ...defaultState(), ...backup.state, settings: { ...defaultState().settings, ...(backup.state.settings || {}) },
+    state = { ...defaultState(), ...backup.state, settings: normalizeSettings(backup.state.settings || {}),
       profile: { ...defaultState().profile, ...(backup.state.profile || {}) },
       book: { ...defaultState().book, ...(backup.state.book || {}), history: backup.state.book?.history || [] },
       diary: Array.isArray(backup.state.diary) ? backup.state.diary : [],

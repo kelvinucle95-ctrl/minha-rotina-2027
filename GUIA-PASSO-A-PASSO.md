@@ -1,5 +1,7 @@
 # Guia passo a passo: colocar o O Despertar no seu iPhone
 
+> **Início da rotina:** segunda-feira, **28 de dezembro de 2026**. Antes disso, o aplicativo mostra a missão de preparação. Nos dias de treino (segunda, quarta e sexta), enquanto você não estiver matriculado, a missão é **treino em casa com peso do corpo**, valendo o mesmo XP. Quando se matricular, toque em **"Já me matriculei na academia"** no cartão do treino (ou marque a opção em **Evolução → Backup e ajustes**) e a missão passa a ser academia.
+
 Este guia foi feito para quem **nunca usou o GitHub** e não quer saber de programação.
 Você **não** vai precisar de terminal, comandos ou códigos digitados. É só clicar,
 arrastar arquivos e seguir os passos na ordem. Reserve uns **20 minutos** com calma.
