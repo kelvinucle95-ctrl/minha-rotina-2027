@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#6d4aff">
+  <meta name="description" content="Acompanhe sua rotina de treino, leitura, alimentação e evolução em 2027. Dados salvos somente no seu aparelho.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Minha Rotina">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+  <title>Minha Rotina 2027</title>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"><span></span><span></span><span></span></div>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">MISSÃO CONSTÂNCIA • 2027</p>
+      <h1>Minha Rotina <span>2027</span></h1>
+      <p id="header-subtitle" class="subtitle">Um passo de cada vez. Sem culpa, sem recomeçar do zero.</p>
+    </div>
+    <div class="header-actions">
+      <button id="guide-button" class="icon-button" type="button" aria-label="Abrir guia Como funciona">?</button>
+      <button id="theme-button" class="icon-button" type="button" aria-label="Alternar tema claro e escuro">◐</button>
+    </div>
+  </header>
+
+  <main id="app" class="app-main" aria-live="polite"></main>
+
+  <nav class="tabbar" aria-label="Navegação principal">
+    <button type="button" data-tab="hoje" class="tab active"><span>◎</span>Hoje</button>
+    <button type="button" data-tab="semana" class="tab"><span>▦</span>Semana</button>
+    <button type="button" data-tab="progresso" class="tab"><span>↗</span>Progresso</button>
+    <button type="button" data-tab="evolucao" class="tab"><span>✦</span>Evolução</button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <dialog id="guide-dialog" class="guide-dialog">
+    <form method="dialog" class="guide-card">
+      <button class="dialog-close" aria-label="Fechar guia">×</button>
+      <p class="eyebrow">GUIA RÁPIDO</p>
+      <h2>Como funciona?</h2>
+      <ol class="guide-steps">
+        <li><strong>Veja a missão do dia.</strong><span>A porcentagem mostra o que já foi concluído e a lista mostra o que falta.</span></li>
+        <li><strong>Faça só o próximo passo.</strong><span>Não precisa pensar na semana inteira. Toque em “Concluir” quando terminar um bloco.</span></li>
+        <li><strong>Dia difícil também conta.</strong><span>Ative o modo dia difícil e faça a versão mínima. Ela vale como vitória e mantém seu progresso.</span></li>
+        <li><strong>Registre sem perfeccionismo.</strong><span>Comida, peso e treino são aproximações para enxergar tendências, não uma prova.</span></li>
+        <li><strong>Celebre a evolução.</strong><span>Na aba Evolução ficam peso, fotos, retrospectivas e um card bonito para publicar.</span></li>
+      </ol>
+      <p class="privacy-note">🔒 Seus registros ficam salvos somente neste aparelho. Faça backup de vez em quando na aba Evolução.</p>
+      <button class="primary-button" value="close">Entendi, vamos lá!</button>
+    </form>
+  </dialog>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

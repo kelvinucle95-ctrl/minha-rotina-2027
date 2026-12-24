@@ -1,0 +1,64 @@
+# Minha Rotina 2027 — aplicativo instalável (PWA)
+
+Aplicativo pessoal para acompanhar, durante 2027:
+
+- missão do dia com porcentagem e o que falta;
+- academia, corrida, leitura, trabalho, descanso e sono;
+- modo dia difícil, com versão mínima que conta como vitória;
+- check-in de energia, humor e sono;
+- alimentação com estimativa aproximada de calorias;
+- peso, cintura, roupas, fotos de progresso e antes/depois;
+- níveis, conquistas, retrospectiva mensal e anual e card para publicar.
+
+> **Nunca usou o GitHub?** Abra o arquivo **[GUIA-PASSO-A-PASSO.md](GUIA-PASSO-A-PASSO.md)**. Ele explica tudo com calma, sem comandos e sem terminal.
+
+## Privacidade
+
+- O **código** fica visível para qualquer pessoa se o repositório for público. Não há endereços nem dados pessoais no código.
+- Os **registros** (peso, fotos, refeições, check-ins e anotações) ficam salvos **somente no aparelho** onde o aplicativo é usado.
+- Não existe servidor, conta, rastreamento ou envio de dados.
+- Use **Evolução → Exportar backup** de vez em quando e guarde o arquivo em local seguro.
+
+## Publicar no GitHub Pages (resumo)
+
+1. Crie um repositório público no GitHub, por exemplo `minha-rotina-2027`.
+2. Envie **o conteúdo desta pasta** para a raiz do repositório. O arquivo `index.html` precisa ficar na raiz, e não dentro de outra pasta.
+3. No repositório, abra **Settings → Pages**.
+4. Em **Build and deployment → Source**, escolha **Deploy from a branch**.
+5. Em **Branch**, escolha `main` e a pasta `/ (root)`. Clique em **Save**.
+6. Aguarde alguns minutos. O endereço será parecido com:
+   `https://SEU-USUARIO.github.io/minha-rotina-2027/`
+7. Abra esse endereço no **Safari do iPhone**.
+8. Toque em **Compartilhar → Adicionar à Tela de Início → Adicionar**.
+9. Abra pelo novo ícone. Depois do primeiro carregamento completo, o aplicativo também funciona offline.
+
+## Atualizar depois
+
+1. Substitua os arquivos alterados no repositório pelo site do GitHub.
+2. No arquivo `sw.js`, aumente a versão em `CACHE_VERSION` (por exemplo, de `v1` para `v2`).
+3. Aguarde a publicação do GitHub Pages e abra o aplicativo conectado à internet.
+4. Feche e abra novamente para carregar a versão nova.
+
+Atualizar o código **não apaga** os registros salvos no iPhone.
+
+## Backup e troca de aparelho
+
+1. No aparelho antigo: **Evolução → Exportar backup**.
+2. Guarde o arquivo JSON em local seguro (ele contém registros e fotos).
+3. No aparelho novo, abra o aplicativo e use **Evolução → Importar backup**.
+4. Confira se peso, fotos e registros apareceram.
+
+## Estrutura
+
+```text
+index.html              tela principal
+styles.css              visual, animações e temas claro/escuro
+app.js                  regras, rotina, registros e retrospectivas
+manifest.webmanifest    nome e ícones do aplicativo instalável
+sw.js                   funcionamento offline
+icons/                  ícones do iPhone e do Android
+.nojekyll               arquivo técnico para o GitHub Pages
+GUIA-PASSO-A-PASSO.md   guia completo para iniciantes
+```
+
+Não é necessário instalar programas nem executar comandos para publicar.
