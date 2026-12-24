@@ -1,4 +1,4 @@
-# Guia passo a passo: colocar o Minha Rotina 2027 no seu iPhone
+# Guia passo a passo: colocar o Quest 2027 no seu iPhone
 
 Este guia foi feito para quem **nunca usou o GitHub** e não quer saber de programação.
 Você **não** vai precisar de terminal, comandos ou códigos digitados. É só clicar,
@@ -174,7 +174,7 @@ Agora vamos transformar a pasta em site, com endereço próprio.
    aplicativo. Troque `SEU-USUARIO` pelo nome que você escolheu na Parte 1.
 
 ✅ **Teste rápido no computador:** clique no endereço (ou cole no navegador).
-Você deve ver o aplicativo **Minha Rotina 2027** abrindo, com a missão de
+Você deve ver o aplicativo **Quest 2027** abrindo, com a missão de
 preparação. Se abrir, a parte do GitHub está pronta. 🎉
 
 ---
@@ -193,7 +193,7 @@ Agora pegue o iPhone. É aqui que ele vira “aplicativo de verdade” na sua te
    - Confira se digitou o nome de usuário certinho, sem espaços.
 3. Toque em **Ir** (ou **Acessar**) no teclado e aguarde o aplicativo carregar
    por completo.
-   - Você deve ver a tela “Minha Rotina 2027”, com a missão de preparação.
+   - Você deve ver a tela “Quest 2027”, com a missão de preparação.
    - **Deixe carregar até o fim** e role a página um pouco. Isso guarda uma
      cópia do aplicativo no iPhone para ele funcionar sem internet depois.
 4. Toque no botão **Compartilhar**.
@@ -205,20 +205,20 @@ Agora pegue o iPhone. É aqui que ele vira “aplicativo de verdade” na sua te
    - Se não encontrar de primeira, continue rolando: ela fica na parte de
      baixo da lista de opções.
 6. Toque em **Adicionar à Tela de Início**.
-7. Aparece uma telinha com o **ícone do aplicativo** e o nome **Minha Rotina**.
+7. Aparece uma telinha com o **ícone do aplicativo** e o nome **Quest 2027**.
    - Se quiser, pode mudar o nome. Deixe como está para reconhecer fácil.
    - Se aparecer a opção **Abrir como App da Web**, deixe-a **ativada**
      (ligada, verdinha). É isso que faz ele abrir em tela cheia, como aplicativo.
 8. Toque em **Adicionar**, no canto superior direito.
 
 ✅ **Você deve estar vendo:** de volta à tela inicial do iPhone, um **ícone novo**
-grafite com verde e dourado, com um sinal de “certo” verde chamado **Minha Rotina**.
+grafite com verde e dourado, com um sinal de “certo” verde chamado **Quest 2027**.
 Se não estiver na primeira tela, deslize para o lado: ele entra no fim da lista
 de aplicativos.
 
 ### Abrir e usar
 
-1. Toque no ícone **Minha Rotina** na tela inicial.
+1. Toque no ícone **Quest 2027** na tela inicial.
 2. O aplicativo abre em **tela cheia**, sem a barra do Safari — igual a um
    aplicativo baixado da App Store.
 3. Na primeira vez, toque no botão **?** no canto superior direito para ler o
@@ -232,7 +232,7 @@ de aplicativos.
    parte de baixo da tela).
 2. Ative o **Modo Avião** no iPhone (deslize a tela para baixo a partir do
    canto superior direito e toque no ícone de avião).
-3. Toque no ícone **Minha Rotina** e abra o aplicativo.
+3. Toque no ícone **Quest 2027** e abra o aplicativo.
    - Ele deve abrir normalmente, com seus registros.
    - Você pode marcar tarefas, registrar refeições e peso sem internet.
      Tudo fica guardado no aparelho.
@@ -332,7 +332,7 @@ separados dos arquivos do GitHub.
 ### O ícone não apareceu na tela inicial
 
 1. Deslize as telas para o lado até a última: aplicativos novos entram no fim.
-2. Deslize o dedo para baixo no meio da tela inicial e digite **Minha Rotina**
+2. Deslize o dedo para baixo no meio da tela inicial e digite **Quest 2027**
    na busca. Se aparecer, ele foi instalado — pressione e segure o resultado
    para arrastar para onde quiser.
 3. Se não aparecer na busca, repita a Parte 5 com calma, garantindo tocar em
@@ -345,7 +345,7 @@ O iPhone guarda uma cópia para funcionar offline; às vezes ele demora a trocar
 1. Conecte-se à internet (Wi-Fi de preferência).
 2. Abra o aplicativo, espere alguns segundos e feche por completo
    (deslize para cima e, na tela de aplicativos abertos, arraste o cartão do
-   Minha Rotina para cima).
+   Quest 2027 para cima).
 3. Abra de novo. Normalmente já vem a versão nova.
 4. Se persistir por mais de um dia, abra o endereço do aplicativo no Safari,
    recarregue a página algumas vezes e depois abra pelo ícone.

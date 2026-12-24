@@ -17,10 +17,10 @@
     }
   ],
   "lang": "pt-BR",
-  "name": "Minha Rotina 2027",
+  "name": "Quest 2027",
   "orientation": "portrait",
   "scope": "./",
-  "short_name": "Minha Rotina",
+  "short_name": "Quest 2027",
   "start_url": "./",
   "theme_color": "#22271f"
 }
